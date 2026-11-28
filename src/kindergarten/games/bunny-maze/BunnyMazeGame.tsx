@@ -39,7 +39,6 @@ import {
   MagicDoor,
   MazeDefs,
   Pond,
-  Socket,
   Squirrel,
   Stone,
   Stream,
@@ -58,6 +57,7 @@ import {
   newGame,
   restoreGame,
   stepPhrases,
+  stepPhrasesFrom,
   stepText,
   stonesLayout,
   totalSteps,
@@ -312,7 +312,7 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
       say(groupMode ? 'maze.next.child' : p)
     } else {
       play('drop')
-      if (step.kind === 'door' && next.part > s.part) say(stepPhrases(step)[next.part])
+      if (step.kind === 'door' && next.part > s.part) sayAll(['maze.select.next', ...stepPhrasesFrom(step, next.part)])
     }
   }
   const startMission = () => {
@@ -421,7 +421,7 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
         onBack={onExit}
         backLabel="Към атракцията"
         center={portrait ? stars : bar}
-        extra={hasVoice(stepPhrases(step)[0]) ? <GameButton color="turquoise" size="md" icon="sound" onClick={() => sayAll(demo ? demoIds : stepPhrases(step).slice(s.part))} aria-label="Чуй отново" title="Чуй отново" silent className="kg-replay" /> : null}
+        extra={hasVoice(stepPhrases(step)[0]) ? <GameButton color="turquoise" size="md" icon="sound" onClick={() => sayAll(demo ? demoIds : stepPhrasesFrom(step, s.part))} aria-label="Чуй отново" title="Чуй отново" silent className="kg-replay" /> : null}
       />
       {portrait && <div className="kg-maze__strip">{bar}</div>}
 
@@ -620,12 +620,17 @@ function Zone({
   tap,
   disabled,
   children,
+  w,
+  h,
 }: {
   id: string
   label: string
   cx: number
   cy: number
   r: number
+  /** правоъгълна зона (широка ивица) — ширина и височина; иначе кръг с радиус r */
+  w?: number
+  h?: number
   hint: string | null
   shake: SceneProps['shake']
   tap: (t: string) => void
@@ -651,9 +656,9 @@ function Zone({
       onClick={() => !disabled && tap(id)}
       onKeyDown={onKey}
     >
-      {hint === id && <circle className="mz-ring" cx={cx} cy={cy} r={r * 0.95} />}
+      {hint === id && (w && h ? <rect className="mz-ring" x={cx - w * 0.475} y={cy - h * 0.475} width={w * 0.95} height={h * 0.95} rx={h * 0.45} /> : <circle className="mz-ring" cx={cx} cy={cy} r={r * 0.95} />)}
       <g className="mz-zone__art">{children}</g>
-      <circle className="mz-hit" cx={cx} cy={cy} r={r} />
+      {w && h ? <rect className="mz-hit" x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={h / 2} /> : <circle className="mz-hit" cx={cx} cy={cy} r={r} />}
     </g>
   )
 }
@@ -789,82 +794,87 @@ function ForkScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { bo
   )
 }
 
-// ───────────── 2. Съкровищата на катеричката (в / на / под) ─────────────
+// ───────────── 2. Съкровищата на катеричката (пред / зад / на гъбката) ─────────────
 
 /**
- * Гъбата и кошничката стоят на земята; местата са спрямо земята на своя предмет (без разтягане по височина).
- * Хоризонтално двете са на една линия (y = 660); на вертикален телефон кошничката е отпред, долу.
+ * Трите места са около една и съща гъбка, видими и свободни при всяка стъпка.
+ * От гледната точка на детето: „пред“ — на тревата отпред, предметът се вижда целият и закрива част от стъблото;
+ * „зад“ — по-високо и по-малко, стъблото закрива около половината от предмета; „на“ — на шапчицата.
+ * Откъде се подава мястото „зад“ (ляво / дясно) се избира за всяка нова игра. Местата са спрямо земята на гъбката.
  */
 const HIDE_GEO = {
-  land: {
-    mush: { x: 470, g: 660 },
-    basket: { x: 820, g: 660 },
-    at: {
-      on: { x: 470, y: 298, zx: 470, zy: 270 },
-      under: { x: 380, y: 610, zx: 400, zy: 585 },
-      in: { x: 820, y: 520, zx: 820, zy: 515 },
-    } as Record<Place, { x: number; y: number; zx: number; zy: number }>,
-    hedge: [-10, 330, 180, 90],
-    squirrel: [130, 680],
-  },
-  portrait: {
-    mush: { x: 300, g: 570 },
-    basket: { x: 445, g: 930 },
-    at: {
-      on: { x: 300, y: 208, zx: 300, zy: 180 },
-      under: { x: 210, y: 520, zx: 230, zy: 495 },
-      in: { x: 445, y: 790, zx: 445, zy: 785 },
-    } as Record<Place, { x: number; y: number; zx: number; zy: number }>,
-    hedge: [-10, 300, 150, 80],
-    // рисуваната катеричка е по-широка (опашката) — малко навътре, за да не се отрязва
-    squirrel: [130, 950],
-  },
+  // хоризонтално гъбката е малко по-високо (земя 620), за да има място отпред
+  land: { mush: { x: 470, g: 620 }, basket: { x: 820, g: 660 }, hedge: [-10, 330, 180, 90], squirrel: [130, 680] },
+  // рисуваната катеричка е по-широка (опашката) — малко навътре, за да не се отрязва
+  portrait: { mush: { x: 300, g: 570 }, basket: { x: 445, g: 930 }, hedge: [-10, 300, 150, 80], squirrel: [130, 950] },
 }
-const PLACE_LABEL: Record<Place, string> = { on: 'На гъбката', under: 'Под гъбката', in: 'В кошничката' }
+/** Мястото спрямо гъбката (dx — към страната, откъдето се подава „зад“; dy — спрямо земята): предмет, зона, мащаб. */
+const HIDE_SPOT: Record<Place, { dx: number; dy: number; zx: number; zy: number; r: number; sc: number; spread: number }> = {
+  // пред: на тревата отпред, върху долната част на стъблото — вижда се цялото
+  front: { dx: -31, dy: 2, zx: -95, zy: 25, r: 95, sc: 1, spread: -56 },
+  // зад: до стъблото, под ръба на шапката — шапката и стъблото го закриват отчасти
+  behind: { dx: 70, dy: -124, zx: 100, zy: -140, r: 95, sc: 0.8, spread: 44 },
+  on: { dx: 0, dy: -362, zx: 0, zy: -390, r: 100, sc: 1, spread: 56 },
+}
+/**
+ * Шапката и стъблото на гъбката (в координатите на рисунката, без мащаба 1,15): върху съкровищата „зад“ се рисува
+ * второ копие на същата гъбка, изрязано по тях — така те закриват съкровището отчасти (самото изображение не се променя).
+ */
+const MUSH_W = 274
+const MUSH_Y = (f: number) => -320 + f * 330
+const MUSH_X = (f: number) => (f - 0.5) * MUSH_W
+const MUSH_FRONT = `M${MUSH_X(0)} ${MUSH_Y(0)} H ${MUSH_X(1)} V ${MUSH_Y(0.58)} H ${MUSH_X(0.66)} L ${MUSH_X(0.72)} ${MUSH_Y(0.95)} H ${MUSH_X(0.27)} L ${MUSH_X(0.3)} ${MUSH_Y(0.58)} H ${MUSH_X(0)} Z`
+const PLACE_LABEL: Record<Place, string> = { front: 'Пред гъбката', behind: 'Зад гъбката', on: 'На гъбката' }
 
 function HideScene({ s, step, hint, shake, tap, box }: SceneProps & { box: SceneBox }) {
   const st = step as Extract<Step, { kind: 'hide' }>
   const L = layout(box)
   const { X, Y, k, at } = L
   const H = L.P ? HIDE_GEO.portrait : HIDE_GEO.land
-  const HIDE_AT = H.at
-  // спрямо земята на предмета: предметите не се разтягат по височина
-  const G = (p: Place, y: number) => {
-    const g = p === 'in' ? H.basket.g : H.mush.g
-    return Y(g) + (y - g) * k
-  }
+  const side = st.peek === 'left' ? -1 : 1
+  // спрямо земята на гъбката: предметите не се разтягат по височина
+  const PX = (p: Place, n = 0) => X(H.mush.x + side * (HIDE_SPOT[p].dx + n * HIDE_SPOT[p].spread))
+  const PY = (p: Place, dy = 0) => Y(H.mush.g) + (HIDE_SPOT[p].dy + dy) * k
   const steps = s.missions[s.m].steps as Extract<Step, { kind: 'hide' }>[]
   const placed = steps.filter((_, i) => i < s.i || (i === s.i && s.phase !== 'play'))
   const done = s.phase !== 'play'
-  const treasureAt = (p: Place) =>
+  // поставените съкровища остават; на едно място — едно до друго
+  const treasuresAt = (p: Place) =>
     placed
       .filter((x) => x.target === p)
-      .map((x) => (
-        <g key={x.item} className="mz-placed" transform={`translate(${X(HIDE_AT[p].x)} ${G(p, HIDE_AT[p].y)}) scale(${0.9 * k})`}>
+      .map((x, n) => (
+        <g key={x.item} className="mz-placed" data-placed={`${p}:${x.item}`} transform={`translate(${PX(p, n)} ${PY(p)}) scale(${0.9 * HIDE_SPOT[p].sc * k})`}>
           <TreasureArt id={x.item} />
         </g>
       ))
+  // меко „местенце“ — еднакво на трите места през цялото време (не показва кое се търси)
+  const spot = (p: Place) => !done && <ellipse className="mz-spot" cx={PX(p)} cy={PY(p, 30 * HIDE_SPOT[p].sc)} rx={50 * HIDE_SPOT[p].sc * k} ry={18 * HIDE_SPOT[p].sc * k} />
+  const zone = (p: Place) => (
+    <Zone key={p} id={p} label={PLACE_LABEL[p]} cx={X(H.mush.x + side * HIDE_SPOT[p].zx)} cy={Y(H.mush.g) + HIDE_SPOT[p].zy * k} r={HIDE_SPOT[p].r * k} hint={hint} shake={shake} tap={tap} disabled={done} />
+  )
   return (
     <g>
       <Hedge x={X(H.hedge[0])} y={Y(H.hedge[1])} w={H.hedge[2] * k} h={H.hedge[3] * k} />
       <g transform={at(H.mush.x, H.mush.g, 1.15)}>
         <BigMushroom />
       </g>
-      <g transform={at(H.basket.x, H.basket.g, 1.15)}>
-        <Basket front={false} />
+      {/* отзад: местенцето и съкровищата, а върху тях — шапката и стъблото (второ копие, изрязано по тях) */}
+      {spot('behind')}
+      {treasuresAt('behind')}
+      <clipPath id="mz-mush-front">
+        <path d={MUSH_FRONT} />
+      </clipPath>
+      <g transform={at(H.mush.x, H.mush.g, 1.15)} clipPath="url(#mz-mush-front)" pointerEvents="none">
+        <BigMushroom />
       </g>
-      {treasureAt('in')}
+      {spot('front')}
+      {treasuresAt('front')}
+      {spot('on')}
+      {treasuresAt('on')}
       <g transform={at(H.basket.x, H.basket.g, 1.15)}>
-        <Basket back={false} />
+        <Basket />
       </g>
-      {treasureAt('on')}
-      {treasureAt('under')}
-      {(['on', 'under', 'in'] as Place[]).map((p) => (
-        <Zone key={p} id={p} label={PLACE_LABEL[p]} cx={X(HIDE_AT[p].zx)} cy={G(p, HIDE_AT[p].zy)} r={112 * k} hint={hint} shake={shake} tap={tap} disabled={done}>
-          {/* меко „местенце“ — показва къде може да се сложи съкровището */}
-          {!done && !placed.some((x) => x.target === p) && <ellipse className="mz-spot" cx={X(HIDE_AT[p].x)} cy={G(p, HIDE_AT[p].y + 18)} rx={58 * k} ry={22 * k} />}
-        </Zone>
-      ))}
+      {(['front', 'behind', 'on'] as Place[]).map(zone)}
       <g transform={at(H.squirrel[0], H.squirrel[1])} data-bubble-avoid={L.P || undefined}>
         <Squirrel>
           {!done && (
@@ -939,24 +949,81 @@ function ChicksScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { 
 // ───────────── 4. Камъчетата в поточето (близо / далече) ─────────────
 
 const STONES_GEO = {
-  land: { stream: [95, 610], bushes: [[70, 690, 0.8], [930, 80, 0.7]] as Place3[], frog: [900, 680, 0.7] as Place3 },
-  portrait: { stream: [95, 610].map((y) => stonePortrait({ x: 0, y }).y), bushes: [[60, 985, 0.7], [540, 200, 0.6]] as Place3[], frog: [540, 985, 0.7] as Place3 },
+  land: { stream: [95, 610], bushes: [[70, 690, 0.8], [930, 80, 0.7]] as Place3[] },
+  portrait: { stream: [95, 610].map((y) => stonePortrait({ x: 0, y }).y), bushes: [[60, 985, 0.7], [540, 200, 0.6]] as Place3[] },
 }
+
+/** Жабчето при камъчето (спрямо мястото на камъчето, в единиците на сцената): отзад — по-високо, камъчето го закрива отчасти; отпред — на водно листо, цялото. */
+const FROG_AT = { behind: { dx: 10, dy: 4 }, front: { dx: -24, dy: 80 } }
 
 function StonesScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { box: SceneBox }) {
   const L0 = layout(box)
   const { X, Y, k, at } = L0
   const SG = L0.P ? STONES_GEO.portrait : STONES_GEO.land
-  const steps = s.missions[s.m].steps as Extract<Step, { kind: 'stone' }>[]
+  const steps = s.missions[s.m].steps
   // на вертикален телефон местата се пренасят в полето 600×1000 (подредбата е същата)
   const map = (p: Pt) => (L0.P ? stonePortrait(p) : p)
-  const lay = stonesLayout(steps).map((l) => ({ bunny: map(l.bunny), near: map(l.near), far: map(l.far), after: map(l.after) }))
+  const lay = stonesLayout(steps)
   const L = lay[s.i]
   const done = s.phase !== 'play'
-  const st = step as Extract<Step, { kind: 'stone' }>
-  const pos = done ? L.after : L.bunny
-  const used = lay.slice(1, s.i + 1).map((l) => l.bunny)
-  const finalStep = st.target === 'far'
+  const bunny = map(L.bunny)
+  const after = map(L.after)
+  const pos = done ? after : bunny
+  // докато детето избира, зайчето гледа към средата — не към верния отговор
+  const flip = done ? after.x < bunny.x : bunny.x > (L0.P ? 300 : 500)
+  // камъчетата, по които зайчето вече е минало
+  const used = lay.slice(1, s.i + 1).map((l) => map(l.bunny))
+  const stoneAt = (p: Pt, lit: boolean) => (
+    <g transform={at(p.x, p.y)}>
+      <Stone lit={lit} />
+    </g>
+  )
+  const zoneFor = (id: string, label: string, p: Pt, children: ReactNode) => (
+    <Zone key={id} id={id} label={label} cx={X(p.x)} cy={Y(p.y) - 20 * k} r={118 * k} hint={hint} shake={shake} tap={tap} disabled={done}>
+      {children}
+    </Zone>
+  )
+  let choices: ReactNode
+  if (L.kind === 'stone') {
+    const near = map(L.near)
+    const far = map(L.far)
+    choices = (
+      <>
+        {zoneFor('near', 'Близкото камъче', near, stoneAt(near, hint === 'near'))}
+        {zoneFor('far', 'Далечното камъче', far, stoneAt(far, hint === 'far'))}
+      </>
+    )
+  } else {
+    // две еднакви жабчета: едното зад камъчето (подава се), другото пред него; кое къде е — случайно
+    const st = step as Extract<Step, { kind: 'frog' }>
+    choices = (['left', 'right'] as const).map((sd) => {
+      const where = sd === L.behind ? 'behind' : 'front'
+      const p = map(L.stones[sd])
+      const f = FROG_AT[where]
+      // след верен избор жабчето отскача встрани на водно листо, а зайчето заема камъчето
+      const chosen = done && st.target === where
+      // жабчето отпред е леко към средата (по-далече от зайчето на крайното камъче)
+      const fx = X(p.x) + (chosen ? (sd === 'left' ? -1 : 1) * 120 * k : (sd === 'left' ? -1 : 1) * f.dx * k)
+      const fy = Y(p.y) + (chosen ? 70 : f.dy) * k
+      const frog = (
+        <Mover x={fx} y={fy} k={0.75 * k} motion={motion}>
+          <Frog happy={chosen} />
+        </Mover>
+      )
+      const pad = (x: number, y: number) => <ellipse cx={x} cy={y + 4 * k} rx={58 * k} ry={16 * k} fill="#7ed957" stroke="#3f9a4e" strokeWidth={3 * k} opacity="0.9" />
+      return zoneFor(
+        where,
+        where === 'behind' ? 'Жабчето зад камъчето' : 'Жабчето пред камъчето',
+        p,
+        <g data-frog={where}>
+          {where === 'behind' && !chosen && frog}
+          {stoneAt(p, hint === where)}
+          {(where === 'front' || chosen) && pad(fx, fy)}
+          {(where === 'front' || chosen) && frog}
+        </g>,
+      )
+    })
+  }
   return (
     <g>
       {/* поточето е през цялата ширина */}
@@ -967,32 +1034,11 @@ function StonesScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { 
         </g>
       ))}
       {used.map((p, i) => (
-        <g key={i} transform={at(p.x, p.y)}>
-          <Stone />
-        </g>
+        <g key={i}>{stoneAt(p, false)}</g>
       ))}
-      {(['near', 'far'] as const).map((z) => {
-        const p = L[z]
-        return (
-          <Zone key={z} id={z} label={z === 'near' ? 'Близкото камъче' : 'Далечното камъче'} cx={X(p.x)} cy={Y(p.y) - 20 * k} r={118 * k} hint={hint} shake={shake} tap={tap} disabled={done}>
-            <g transform={at(p.x, p.y)}>
-              <Stone lit={hint === z} />
-            </g>
-            {finalStep && z === 'far' && (
-              <g transform={`translate(${X(p.x)} ${Y(p.y) - 30 * k}) scale(${0.9 * k})`}>
-                <Frog happy={done} />
-              </g>
-            )}
-          </Zone>
-        )
-      })}
-      {!finalStep && (
-        <g transform={at(...SG.frog)} aria-hidden="true">
-          <Frog />
-        </g>
-      )}
-      <Mover x={X(pos.x)} y={Y(pos.y) - 26 * k} k={0.72 * k} motion={motion}>
-        <Bunny mood={done ? 'happy' : 'look'} flip={(finalStep ? L.far.x : L.near.x) < pos.x} />
+      {choices}
+      <Mover x={X(pos.x)} y={Y(pos.y) - 26 * k} k={0.66 * k} motion={motion}>
+        <Bunny mood={done ? 'happy' : 'look'} flip={flip} />
       </Mover>
     </g>
   )
@@ -1001,7 +1047,50 @@ function StonesScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { 
 // ───────────── 5. Вълшебната врата (горе / долу, двустъпково указание) ─────────────
 
 const DOOR = { x: 560, y: 680 }
-const SOCKET: Record<Vertical, { x: number; y: number }> = { up: { x: 560, y: 110 }, down: { x: 560, y: 560 } }
+/**
+ * Подаръците се нареждат в два реда по 4 места: горе — гирлянд над арката, долу — лавичка на прага.
+ * Новият подарък застава на следващото свободно място в реда си; нищо не се заменя и не изчезва.
+ * Зоната за докосване е целият ред (широка ивица); двата реда са далеч един от друг.
+ */
+const GIFT_ROW: Record<Vertical, { y: number; zone: { cx: number; cy: number; w: number; h: number } }> = {
+  up: { y: 118, zone: { cx: 560, cy: 112, w: 370, h: 170 } },
+  down: { y: 598, zone: { cx: 560, cy: 602, w: 370, h: 172 } },
+}
+const SLOT_X = [440, 520, 600, 680]
+
+/** Редът с подаръците: гирляндът (горе) или лавичката (долу) с 4 места. */
+function GiftRow({ v, gifts, lit }: { v: Vertical; gifts: Gift[]; lit: boolean }) {
+  const y = GIFT_ROW[v].y
+  return (
+    <g className={`mz-row mz-row--${v}`} data-row={v} data-gifts={gifts.join(',')}>
+      {lit && <ellipse cx={560} cy={y} rx={200} ry={80} fill="url(#mz-glow)" />}
+      {v === 'up' ? (
+        <>
+          <path d={`M392 ${y - 38} Q 560 ${y + 2} 728 ${y - 38}`} fill="none" stroke="#4a3560" strokeWidth="11" strokeLinecap="round" />
+          <path d={`M392 ${y - 38} Q 560 ${y + 2} 728 ${y - 38}`} fill="none" stroke="#7ed957" strokeWidth="6" strokeLinecap="round" />
+          {[392, 728].map((x) => (
+            <circle key={x} cx={x} cy={y - 38} r="9" fill="#ff9ec4" stroke="#4a3560" strokeWidth="3" />
+          ))}
+        </>
+      ) : (
+        <rect x={392} y={y + 30} width={336} height={18} rx={8} fill="url(#mz-wood)" stroke="#4a3560" strokeWidth="4" />
+      )}
+      {SLOT_X.map((x, n) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          {gifts[n] ? (
+            <g className="mz-placed" key={gifts[n]}>
+              <g transform="scale(0.72)">
+                <GiftArt id={gifts[n]} />
+              </g>
+            </g>
+          ) : (
+            <circle r="30" fill="#fffaf0" fillOpacity="0.85" stroke="#c9b6e6" strokeWidth="4" strokeDasharray="8 8" />
+          )}
+        </g>
+      ))}
+    </g>
+  )
+}
 
 /**
  * На вертикален телефон (поле 600×1000): вратата с гнездата е вдясно, умалена 0,9 (вътре — същите координати);
@@ -1040,10 +1129,11 @@ function DoorScene({ s, step, hint, shake, tap, box }: SceneProps & { box: Scene
   const st = step as Extract<Step, { kind: 'door' }>
   const steps = s.missions[s.m].steps as Extract<Step, { kind: 'door' }>[]
   // подаръците по местата: последният поставен горе и долу
-  const placed: Partial<Record<Vertical, Gift>> = {}
+  // поставените подаръци по редове, в реда на поставяне
+  const rows: Record<Vertical, Gift[]> = { up: [], down: [] }
   steps.forEach((d, i) => {
     const parts = i < s.i ? d.seq.length : i === s.i ? (s.phase === 'play' ? s.part : d.seq.length) : 0
-    d.seq.slice(0, parts).forEach((g) => (placed[g.target] = g.item))
+    d.seq.slice(0, parts).forEach((g) => rows[g.target].push(g.item))
   })
   const done = s.phase !== 'play'
   const holding = !done ? st.seq[s.part].item : null
@@ -1057,19 +1147,14 @@ function DoorScene({ s, step, hint, shake, tap, box }: SceneProps & { box: Scene
         <g transform={`translate(${DOOR.x} ${DOOR.y}) scale(1)`}>
           <MagicDoor open={open} stars={s.stars} />
         </g>
-        {(['up', 'down'] as Vertical[]).map((v) => (
-          <Zone key={v} id={v} label={v === 'up' ? 'Горе, над вратата' : 'Долу, на вратата'} cx={SOCKET[v].x} cy={SOCKET[v].y} r={112} hint={hint} shake={shake} tap={tap} disabled={done}>
-            <g transform={`translate(${SOCKET[v].x} ${SOCKET[v].y})`}>
-              <Socket lit={hint === v}>
-                {placed[v] && (
-                  <g className="mz-placed" key={placed[v]}>
-                    <GiftArt id={placed[v]!} />
-                  </g>
-                )}
-              </Socket>
-            </g>
-          </Zone>
-        ))}
+        {(['up', 'down'] as Vertical[]).map((v) => {
+          const z = GIFT_ROW[v].zone
+          return (
+            <Zone key={v} id={v} label={v === 'up' ? 'Горе, на гирлянда над вратата' : 'Долу, на лавичката до прага'} cx={z.cx} cy={z.cy} r={z.h / 2} w={z.w} h={z.h} hint={hint} shake={shake} tap={tap} disabled={done}>
+              <GiftRow v={v} gifts={rows[v]} lit={hint === v} />
+            </Zone>
+          )
+        })}
       </g>
       <g transform={D.bunny} data-bubble-avoid={L.P || undefined}>
         <Bunny mood={done ? 'happy' : 'idle'} />

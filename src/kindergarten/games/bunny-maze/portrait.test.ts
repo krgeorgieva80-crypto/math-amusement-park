@@ -12,16 +12,28 @@ describe('„Приказният лабиринт“ на вертикален 
     for (const [vw, vh] of [[768, 1024], [800, 1280], [600, 960], [1024, 768], [844, 390], [1280, 800], [1920, 1080]]) expect(isPhonePortrait(stage(vw, vh)), `${vw}×${vh}`).toBe(false)
   })
 
-  it('мисия 4: при всички варианти „далечното“ е ясно по-далече, зоните не се застъпват и всичко е в полето', () => {
-    for (let b = 0; b < 16; b++) {
-      const steps = [0, 1, 2, 3].map((j) => ({ kind: 'stone', target: j < 3 ? 'near' : 'far', side: b & (1 << j) ? 'left' : 'right' })) as Extract<Step, { kind: 'stone' }>[]
+  it('мисия 4: при всички варианти зоните не се застъпват, „далечното“ е ясно по-далече и всичко е в полето', () => {
+    // всички комбинации: ред близо/далече, ред пред/зад, страните
+    for (let b = 0; b < 64; b++) {
+      const bit = (n: number) => (b & (1 << n) ? 1 : 0)
+      const nf = bit(0) ? ['near', 'far'] : ['far', 'near']
+      const fb = bit(1) ? ['front', 'behind'] : ['behind', 'front']
+      const sd = (n: number) => (bit(n) ? 'left' : 'right')
+      const steps = [
+        { kind: 'stone', target: nf[0], side: sd(2) },
+        { kind: 'frog', target: fb[0], side: sd(3) },
+        { kind: 'stone', target: nf[1], side: sd(4) },
+        { kind: 'frog', target: fb[1], side: sd(5) },
+      ] as Step[]
       for (const L of stonesLayout(steps)) {
-        const [bunny, near, far, after] = [L.bunny, L.near, L.far, L.after].map(stonePortrait)
-        // зоните са с радиус 118 — между близкото и далечното има поне два радиуса
-        expect(dist(near, far)).toBeGreaterThanOrEqual(236)
-        expect(dist(far, bunny) / dist(near, bunny)).toBeGreaterThanOrEqual(1.5)
+        const bunny = stonePortrait(L.bunny)
+        const after = stonePortrait(L.after)
+        const pts = L.kind === 'stone' ? [L.near, L.far].map(stonePortrait) : [L.stones.left, L.stones.right].map(stonePortrait)
+        // зоните са с радиус 118 — между двете възможности има поне два радиуса
+        expect(dist(pts[0], pts[1])).toBeGreaterThanOrEqual(236)
+        if (L.kind === 'stone') expect(dist(pts[1], bunny) / dist(pts[0], bunny)).toBeGreaterThanOrEqual(1.5)
         // камъчето е широко ≈ 183: изцяло в полето
-        for (const p of [near, far, bunny, after]) {
+        for (const p of [...pts, bunny, after]) {
           expect(p.x - 92).toBeGreaterThanOrEqual(0)
           expect(p.x + 92).toBeLessThanOrEqual(PW)
         }

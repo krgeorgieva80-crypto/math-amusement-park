@@ -5,7 +5,7 @@
  * Примерите преди всяка мисия показват понятията с други предмети, за да не издават отговора.
  */
 import { createContext, useContext, type ReactNode } from 'react'
-import { Basket, BigMushroom, Bunny, Chick, Fence, Frog, GiftArt, HillTree, MagicDoor, MazeDefs, Pond, Socket, Stone, Sun, TreasureArt } from './MazeArt'
+import { BigMushroom, Bunny, Chick, Fence, Frog, GiftArt, HillTree, MagicDoor, MazeDefs, Pond, Socket, Stone, Sun, TreasureArt } from './MazeArt'
 import type { Gift, MissionId, Step, Vertical } from './logic'
 
 const O = '#4a3560'
@@ -91,36 +91,42 @@ function StepPictureInner({ step, part, reveal }: { step: Step; part: number; re
       )
     }
     case 'hide': {
-      // само предметът, за който става дума: кошничката („в“) или гъбката („на“ / „под“)
-      const inBasket = step.target === 'in'
-      const sp = inBasket ? { x: 118, y: 58 } : step.target === 'on' ? { x: 118, y: 22 } : { x: 98, y: 84 }
+      // съкровището и гъбката; на второ ниво — стрелка към мястото (пред, зад или на гъбката)
+      const sp = step.target === 'on' ? { x: 118, y: 16 } : step.target === 'front' ? { x: 104, y: 92 } : { x: 134, y: 74 }
       return (
         <Card>
           <g transform="translate(26 54) scale(0.55)">
             <TreasureArt id={step.item} />
           </g>
-          {reveal ? (
-            inBasket ? (
-              <g transform="translate(118 96) scale(0.36)">
-                <Basket />
-              </g>
-            ) : (
-              <g transform="translate(118 98) scale(0.27)">
-                <BigMushroom />
-              </g>
-            )
-          ) : (
-            <>
-              <g transform="translate(96 98) scale(0.25)">
-                <BigMushroom />
-              </g>
-              <g transform="translate(140 96) scale(0.24)">
-                <Basket />
-              </g>
-            </>
-          )}
-          <Spot cx={sp.x} cy={sp.y} r={13} />
-          <Arrow x1={50} y1={54} x2={sp.x - 15} y2={sp.y} w={5} />
+          <g transform="translate(118 98) scale(0.27)">
+            <BigMushroom />
+          </g>
+          <Spot cx={sp.x} cy={sp.y} r={12} />
+          <Arrow x1={50} y1={54} x2={sp.x - 14} y2={sp.y} w={5} />
+        </Card>
+      )
+    }
+    case 'frog': {
+      // двете жабчета — едното зад камъчето, другото пред него; на второ ниво — стрелка към търсеното
+      const behind = step.target === 'behind'
+      return (
+        <Card>
+          <rect x="18" y="58" width="142" height="38" rx="10" fill="url(#mz-water)" />
+          <g transform="translate(66 62) scale(0.26)">
+            <Frog />
+          </g>
+          <g transform="translate(62 82) scale(0.2)">
+            <Stone />
+          </g>
+          <g transform="translate(126 82) scale(0.2)">
+            <Stone />
+          </g>
+          <ellipse cx="120" cy="93" rx="13" ry="4" fill="#7ed957" />
+          <g transform="translate(120 96) scale(0.26)">
+            <Frog />
+          </g>
+          <Spot cx={behind ? 66 : 120} cy={behind ? 50 : 82} r={13} />
+          <Arrow x1={92} y1={18} x2={behind ? 72 : 116} y2={behind ? 36 : 66} w={5} />
         </Card>
       )
     }
@@ -257,41 +263,36 @@ export function DemoArt({ mission }: { mission: MissionId }) {
       )}
       {mission === 'hide' && (
         <>
-          <g transform="translate(250 300) scale(0.62)">
-            <BigMushroom />
-          </g>
-          <g transform="translate(470 300) scale(0.6)">
-            <Basket front={false} />
-          </g>
-          <g className="mz-demo__in" {...step(2)}>
-            <g transform="translate(470 222) scale(0.7)">
+          {/* зад гъбката — преди нея, за да я закрива отчасти */}
+          <g className="mz-demo__in" {...step(1)}>
+            <g transform="translate(286 236) scale(0.55)">
               <Apple />
             </g>
           </g>
-          <g transform="translate(470 300) scale(0.6)">
-            <Basket back={false} />
+          <g transform="translate(250 300) scale(0.62)">
+            <BigMushroom />
           </g>
           <g className="mz-demo__in" {...step(0)}>
+            <g transform="translate(222 296) scale(0.7)">
+              <Apple />
+            </g>
+            <Label x={90} y={286} color="#5fa8ff">
+              пред
+            </Label>
+            <Arrow x1={140} y1={286} x2={186} y2={292} w={6} color="#5fa8ff" />
+          </g>
+          <g className="mz-demo__in" {...step(1)}>
+            <Label x={420} y={226} color="#7ed957">
+              зад
+            </Label>
+            <Arrow x1={384} y1={226} x2={316} y2={234} w={6} color="#7ed957" />
+          </g>
+          <g className="mz-demo__in" {...step(2)}>
             <g transform="translate(250 102) scale(0.7)">
               <Apple />
             </g>
             <Label x={110} y={92}>на</Label>
             <Arrow x1={150} y1={92} x2={214} y2={100} w={6} />
-          </g>
-          <g className="mz-demo__in" {...step(1)}>
-            <g transform="translate(196 270) scale(0.7)">
-              <Apple />
-            </g>
-            <Label x={90} y={262} color="#5fa8ff">
-              под
-            </Label>
-            <Arrow x1={126} y1={262} x2={168} y2={266} w={6} color="#5fa8ff" />
-          </g>
-          <g className="mz-demo__in" {...step(2)}>
-            <Label x={380} y={150} color="#7ed957">
-              в
-            </Label>
-            <Arrow x1={406} y1={160} x2={446} y2={200} w={6} color="#7ed957" />
           </g>
         </>
       )}
