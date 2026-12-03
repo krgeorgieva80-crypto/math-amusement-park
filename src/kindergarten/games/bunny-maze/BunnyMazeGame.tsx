@@ -651,7 +651,12 @@ function Zone({
     }
   }
   const wrong = shake?.target === id
+  // светлината е отделно от бутона (не променя границите му, докато пулсира)
+  const ringEl =
+    hint === id && (w && h ? <rect className="mz-ring" x={cx - w * 0.475} y={cy - h * 0.475} width={w * 0.95} height={h * 0.95} rx={h * 0.45} /> : <circle className="mz-ring" cx={ring?.x ?? cx} cy={ring?.y ?? cy} r={ring?.r ?? r * 0.95} />)
   return (
+    <>
+    {ringEl}
     <g
       key={wrong ? `${id}-${shake!.n}` : id}
       className={`mz-zone ${hint === id ? 'is-hint' : ''} ${wrong ? 'is-wrong' : ''}`}
@@ -663,10 +668,10 @@ function Zone({
       onClick={() => !disabled && tap(id)}
       onKeyDown={onKey}
     >
-      {hint === id && (w && h ? <rect className="mz-ring" x={cx - w * 0.475} y={cy - h * 0.475} width={w * 0.95} height={h * 0.95} rx={h * 0.45} /> : <circle className="mz-ring" cx={ring?.x ?? cx} cy={ring?.y ?? cy} r={ring?.r ?? r * 0.95} />)}
       <g className="mz-zone__art">{children}</g>
       {w && h ? <rect className="mz-hit" x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={h / 2} /> : <circle className="mz-hit" cx={cx} cy={cy} r={r} />}
     </g>
+    </>
   )
 }
 
@@ -914,7 +919,9 @@ const CHICKS_GEO = {
     pen: { x: 560, y: 470, rx: 290, ry: 140 },
     // отвън — ясно встрани от оградата (на тревата); отвътре — в средата на оградката
     out: { c1: { x: 110, y: 640 }, c2: { x: 140, y: 320 }, c3: { x: 930, y: 660 }, c4: { x: 330, y: 690 } } as Record<ChickId, Pt>,
-    in: { c1: { x: 390, y: 470 }, c2: { x: 510, y: 530 }, c3: { x: 630, y: 455 }, c4: { x: 740, y: 520 } } as Record<ChickId, Pt>,
+    // вътре: двете пиленца, които са вътре от началото — вляво и вдясно (зоните им не се застъпват);
+    // пиленцето, което прескача оградата — в средата (тогава задачата вече е решена)
+    slots: [{ x: 390, y: 470 }, { x: 740, y: 520 }, { x: 565, y: 500 }] as Pt[],
     coop: 830,
     // стъпка 2: курничката в средата; пиленцето горе е на покрива, долу — на тревата до нея
     up: { coop: { x: 520, y: 640 }, sc: 1.5, grass: 270 },
@@ -922,7 +929,7 @@ const CHICKS_GEO = {
   portrait: {
     pen: { x: 300, y: 640, rx: 270, ry: 140 },
     out: { c1: { x: 90, y: 950 }, c2: { x: 100, y: 390 }, c3: { x: 510, y: 955 }, c4: { x: 300, y: 930 } } as Record<ChickId, Pt>,
-    in: { c1: { x: 140, y: 630 }, c2: { x: 250, y: 700 }, c3: { x: 360, y: 615 }, c4: { x: 460, y: 690 } } as Record<ChickId, Pt>,
+    slots: [{ x: 140, y: 630 }, { x: 460, y: 690 }, { x: 300, y: 660 }] as Pt[],
     coop: 455,
     up: { coop: { x: 300, y: 800 }, sc: 1.5, grass: 215 },
   },
@@ -947,9 +954,12 @@ function ChicksOut({ s, step, hint, shake, tap, motion, L, C }: ChicksProps) {
   const outsideHint = hint === 'outside'
   // всички пиленца са в един слой (между задната и предната ограда) — така прескачането е плавно;
   // местата отвън са встрани от оградата и предната ограда не ги закрива
+  const st = step as Extract<Step, { kind: 'chicks-out' }>
+  const startIn = CHICKS.filter((c) => !st.out.includes(c))
+  const slot = (c: ChickId) => C.slots[startIn.includes(c) ? startIn.indexOf(c) : 2]
   const chick = (c: ChickId) => {
     const isIn = inside.includes(c)
-    const p = P(isIn ? C.in[c] : C.out[c], isIn)
+    const p = P(isIn ? slot(c) : C.out[c], isIn)
     const label = isIn ? 'Пиленце вътре в оградката' : 'Пиленце вън от оградката'
     return (
       <Zone key={c} id={c} label={label} cx={p.x} cy={p.y - 45 * k} r={92 * k} hint={outsideHint && !isIn ? c : hint} shake={shake} tap={tap} disabled={done}>
