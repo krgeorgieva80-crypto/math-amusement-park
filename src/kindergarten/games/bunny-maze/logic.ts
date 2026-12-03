@@ -1,9 +1,9 @@
 /**
  * „Зайчето в лабиринта“ — първа група (3–4 г.), ядро „Пространствени отношения“, атракция „Приказният лабиринт“.
  * Едно приключение от пет кратки мисии с различни действия и постепенно усложняване:
- *   1. Разклонът — горе / долу (избор от две пътечки)
+ *   1. Разклонът — горе / долу (избор от две пътечки; предметите в края на пътечките се разменят и не подсказват)
  *   2. Съкровищата на катеричката — пред / зад гъбката (основно), на гъбката (обогатяване); три места винаги свободни
- *   3. Пиленцата у дома — вътре / вън (няколко обекта, после разпознаване)
+ *   3. Пиленцата у дома — вън от оградката (кое да е от двете пиленца отвън), после горе / долу (на покрива / на тревата)
  *   4. Камъчетата в поточето — четири скока: близо / далече (обогатяване) и жабчетата пред / зад камъчето (основно)
  *   5. Вълшебната врата — горе / долу (основно), независимо за всеки подарък, накрая двустъпково указание
  * Основните цели за първа група (Наредба № 5, „Пространствени отношения“): горе, долу, отпред, отзад.
@@ -29,14 +29,17 @@ export type Place = 'front' | 'behind' | 'on'
 export type Side = 'left' | 'right'
 export type Treasure = 'key' | 'acorn' | 'cone'
 export type Gift = 'star' | 'flower' | 'heart' | 'leaf'
-export type ChickId = 'c1' | 'c2' | 'c3'
-export const CHICKS: ChickId[] = ['c1', 'c2', 'c3']
+export type ChickId = 'c1' | 'c2' | 'c3' | 'c4'
+export const CHICKS: ChickId[] = ['c1', 'c2', 'c3', 'c4']
+/** Мисия 1: предметите в края на пътечките (само украса — не подсказват отговора). */
+export type Landmark = 'tree' | 'pond' | 'bush'
+export const LANDMARKS: Landmark[] = ['tree', 'pond', 'bush']
 
 export type Step =
-  | { kind: 'fork'; target: Vertical; scene: number }
+  | { kind: 'fork'; target: Vertical; scene: number; /** предметът в края на горната и на долната пътечка */ marks: Record<Vertical, Landmark> }
   | { kind: 'hide'; item: Treasure; target: Place; /** откъде се подава мястото „зад“ (еднакво за цялата мисия) */ peek: Side }
-  | { kind: 'chicks-in' }
-  | { kind: 'chicks-out'; target: ChickId }
+  | { kind: 'chicks-out'; /** двете пиленца вън от оградката (другите две са вътре); вярно е кое да е от тях */ out: ChickId[] }
+  | { kind: 'chicks-up'; target: Vertical; /** от коя страна на курничката е пиленцето на тревата */ side: Side }
   | { kind: 'stone'; target: 'near' | 'far'; /** накъде е далечното камъче, когато зайчето е в средата */ side: Side }
   | { kind: 'frog'; target: 'front' | 'behind'; /** при кое камъче (ляво / дясно) жабчето е отзад */ side: Side }
   | { kind: 'door'; seq: { item: Gift; target: Vertical }[] }
@@ -62,6 +65,13 @@ export function makeAdventure(rng: Rng): Mission[] {
   const first: Vertical = rng() < 0.5 ? 'up' : 'down'
   const other: Vertical = first === 'up' ? 'down' : 'up'
   const forks: Vertical[] = [first, other, pick<Vertical>(['up', 'down'], rng)]
+  // предметите в края на пътечките: всеки е веднъж в края на търсената пътечка и веднъж — на другата,
+  // така че нито един предмет не „води“ към верния отговор
+  const lm = shuffle(LANDMARKS, rng)
+  const marks = (target: Vertical, k: number): Record<Vertical, Landmark> => {
+    const [hit, miss] = [lm[k], lm[(k + 1) % 3]]
+    return target === 'up' ? { up: hit, down: miss } : { up: miss, down: hit }
+  }
   const side = (): Side => (rng() < 0.5 ? 'left' : 'right')
   const vert = (): Vertical => (rng() < 0.5 ? 'up' : 'down')
   // 2. „пред“ и „зад“ — поне по веднъж; третото място е случайно (пред, зад или на); редът е разбъркан
@@ -80,9 +90,15 @@ export function makeAdventure(rng: Rng): Mission[] {
   // 5. горе / долу — независимо за всеки подарък (може и едно и също); последната стъпка — две указания
   const gifts = shuffle<Gift>(['star', 'flower', 'heart', 'leaf'], rng)
   return [
-    { id: 'fork', steps: forks.map((target, scene) => ({ kind: 'fork', target, scene })) },
+    { id: 'fork', steps: forks.map((target, scene) => ({ kind: 'fork', target, scene, marks: marks(target, scene) })) },
     { id: 'hide', steps: places.map((target, i) => ({ kind: 'hide', item: items[i], target, peek })) },
-    { id: 'chicks', steps: [{ kind: 'chicks-in' }, { kind: 'chicks-out', target: pick(CHICKS, rng) }] },
+    {
+      id: 'chicks',
+      steps: [
+        { kind: 'chicks-out', out: shuffle(CHICKS, rng).slice(0, 2).sort() },
+        { kind: 'chicks-up', target: vert(), side: side() },
+      ],
+    },
     { id: 'stones', steps: stones },
     {
       id: 'door',
@@ -119,14 +135,15 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.intro', text: 'Зайчето Скокльо отива на празник в Морковената градина. Да му помогнем да мине през лабиринта!' },
   { id: 'maze.intro.fork', text: 'Пътечката в лабиринта се разделя на две.' },
   { id: 'maze.intro.hide', text: 'Катеричката крие съкровищата си край гъбката.' },
-  { id: 'maze.intro.chicks', text: 'Пиленцата са избягали от оградката.' },
+  { id: 'maze.intro.chicks', text: 'Пиленцата си играят около курничката.' },
   { id: 'maze.intro.stones', text: 'Зайчето прескача поточето, а жабчетата играят на криеница.' },
   { id: 'maze.intro.door', text: 'Ето вълшебната врата!' },
   { id: 'maze.fork.up', text: 'Да минем по горната пътечка!' },
   { id: 'maze.fork.down', text: 'Да минем по долната пътечка!' },
   ...TREASURES.flatMap((t) => PLACES.map((p) => ({ id: `maze.hide.${t}.${p}`, text: `${PLACE_VERB[p]} ${TREASURE_NAME[t]} ${PLACE_WORDS[p]}.` }))),
-  { id: 'maze.chicks.in', text: 'Пусни пиленцата вътре в оградката.' },
-  { id: 'maze.chicks.out', text: 'Едно пиленце пак излезе. Покажи пиленцето, което е вън от оградката.' },
+  { id: 'maze.chicks.out', text: 'Покажи пиленце, което е вън от оградката.' },
+  { id: 'maze.chicks.up', text: 'Покажи пиленцето, което е горе.' },
+  { id: 'maze.chicks.down', text: 'Покажи пиленцето, което е долу.' },
   { id: 'maze.stone.near', text: 'Помогни на зайчето да скочи на близкото камъче.' },
   { id: 'maze.stone.far', text: 'Зайчето прави голям скок! Покажи камъчето, което е далече от зайчето.' },
   { id: 'maze.frog.behind', text: 'Покажи жабчето, което е зад камъчето.' },
@@ -135,13 +152,15 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.first', text: 'Първо.' },
   { id: 'maze.then', text: 'После.' },
   { id: 'maze.select.next', text: 'Сега второто!' },
-  { id: 'maze.hint.up', text: 'Горната пътечка води нагоре, към слънцето.' },
-  { id: 'maze.hint.down', text: 'Долната пътечка води надолу, към езерцето.' },
+  { id: 'maze.hint.up', text: 'Горната пътечка се качва нагоре.' },
+  { id: 'maze.hint.down', text: 'Долната пътечка слиза надолу.' },
   { id: 'maze.hint.front', text: 'Пред гъбката — отпред, най-близо до теб.' },
   { id: 'maze.hint.behind', text: 'Зад гъбката — отзад, едва се вижда.' },
   { id: 'maze.hint.on', text: 'На гъбката — отгоре, на шапчицата.' },
-  { id: 'maze.hint.inside', text: 'Това пиленце вече е вътре. Търсим пиленце отвън.' },
-  { id: 'maze.hint.outside', text: 'Търсим пиленцето, което е отвън на оградката.' },
+  { id: 'maze.hint.inside', text: 'Това пиленце е вътре в оградката. Търсим пиленце вън.' },
+  { id: 'maze.hint.outside', text: 'Вън е на тревата, извън оградката.' },
+  { id: 'maze.hint.roof', text: 'Горе — високо, на покрива.' },
+  { id: 'maze.hint.grass', text: 'Долу — ниско, на тревата.' },
   { id: 'maze.hint.near', text: 'Близкото камъче е до зайчето.' },
   { id: 'maze.hint.far', text: 'Далечното камъче е далеч от зайчето.' },
   { id: 'maze.hint.frog-behind', text: 'Зад камъчето — отзад, едва се вижда.' },
@@ -154,7 +173,9 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.hint2.front', text: 'Ето тук — пред гъбката.' },
   { id: 'maze.hint2.behind', text: 'Ето тук — зад гъбката.' },
   { id: 'maze.hint2.on', text: 'Ето тук — на гъбката.' },
-  { id: 'maze.hint2.outside', text: 'Ето едно пиленце вън.' },
+  { id: 'maze.hint2.outside', text: 'Ето ги пиленцата вън.' },
+  { id: 'maze.hint2.roof', text: 'Ето го — горе, на покрива.' },
+  { id: 'maze.hint2.grass', text: 'Ето го — долу, на тревата.' },
   { id: 'maze.hint2.near', text: 'Ето близкото камъче.' },
   { id: 'maze.hint2.far', text: 'Ето далечното камъче.' },
   { id: 'maze.hint2.frog-behind', text: 'Ето го — зад камъчето.' },
@@ -163,7 +184,11 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.hint2.bottom', text: 'Ето долното място.' },
   { id: 'maze.retry', text: 'Опитай пак!' },
   // пример преди първата стъпка на всяка мисия — с други предмети, за да не издава отговора
-  { id: 'maze.demo.fork', text: 'Виж! Горната пътечка води нагоре, към слънцето. Долната пътечка води надолу, към езерцето.' },
+  // двигателни подготовки преди мисии 1 и 2 (без оценка: детето може да се раздвижи или да продължи веднага)
+  { id: 'maze.warm.up', text: 'Зайчето се протяга нагоре. Вдигни и ти ръце горе!' },
+  { id: 'maze.warm.down', text: 'Сега клекни и докосни долу — тревата!' },
+  { id: 'maze.warm.front', text: 'Протегни ръце напред, пред себе си!' },
+  { id: 'maze.warm.behind', text: 'Сега ги скрий отзад, зад гърба!' },
   { id: 'maze.demo.hide', text: 'Виж ябълките! Една е пред гъбката, една е зад гъбката, а една е на гъбката.' },
   { id: 'maze.demo.chicks', text: 'Виж! Това пиленце е вън от оградката, а това е вътре.' },
   { id: 'maze.demo.stones', text: 'Виж жабчето! Листенцето до него е близо. Листенцето в другия край е далече.' },
@@ -191,6 +216,20 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.end.group', text: 'Ура, деца! Зайчето си е у дома, в Морковената градина. Получавате Златното морковче!' },
 ]
 
+/**
+ * Двигателна подготовка преди мисията (само преди мисии 1 и 2): кратко движение с тялото „спрямо себе си“.
+ * Не се оценява и не се записва; бутонът за продължаване е достъпен веднага.
+ */
+export const WARM_UP: Partial<Record<MissionId, string[]>> = {
+  fork: ['maze.warm.up', 'maze.warm.down'],
+  hide: ['maze.warm.front', 'maze.warm.behind'],
+}
+/** Фразите на картата преди мисията: въведение, подготовка (ако има) и пример (при мисия 1 подготовката заменя примера). */
+export function demoPhrases(m: number, id: MissionId): string[] {
+  const warm = WARM_UP[id] ?? []
+  return [...(m === 0 ? ['maze.intro'] : []), `maze.intro.${id}`, ...warm, ...(id === 'fork' ? [] : [`maze.demo.${id}`])]
+}
+
 export const mazeText = (id: string) => MAZE_PHRASES.find((p) => p.id === id)?.text ?? ''
 
 /** Указанието на стъпката: идентификатори на фрази (едно или две изречения). */
@@ -200,10 +239,10 @@ export function stepPhrases(step: Step): string[] {
       return [`maze.fork.${step.target}`]
     case 'hide':
       return [`maze.hide.${step.item}.${step.target}`]
-    case 'chicks-in':
-      return ['maze.chicks.in']
     case 'chicks-out':
       return ['maze.chicks.out']
+    case 'chicks-up':
+      return [`maze.chicks.${step.target}`]
     case 'stone':
       return [step.target === 'near' ? 'maze.stone.near' : 'maze.stone.far']
     case 'frog':
@@ -289,11 +328,11 @@ export function newGame(missions: Mission[]): MazeState {
 
 export const currentStep = (s: MazeState): Step => s.missions[s.m].steps[s.i]
 
-/** Пиленцата при втората стъпка: всички вътре, освен избягалото. */
+/** Мисия 3, стъпка „вън“: пиленцата вътре в оградката (след верен избор — и прибраното пиленце). */
 export function chicksInside(s: MazeState): ChickId[] {
   const st = currentStep(s)
-  if (st.kind === 'chicks-out') return s.phase === 'play' ? CHICKS.filter((c) => c !== st.target) : CHICKS
-  return s.inside
+  if (st.kind !== 'chicks-out') return []
+  return CHICKS.filter((c) => !st.out.includes(c) || s.inside.includes(c))
 }
 
 /** Подсказка за грешен избор: целта и фразата от първо ниво (обяснява думата). */
@@ -303,10 +342,11 @@ function hintBase(step: Step, part: number, tapped: string): { target: string; p
       return { target: step.target, phrase: `maze.hint.${step.target}` }
     case 'hide':
       return { target: step.target, phrase: `maze.hint.${step.target}` }
-    case 'chicks-in':
-      return { target: 'outside', phrase: 'maze.hint.inside' }
     case 'chicks-out':
-      return { target: step.target, phrase: CHICKS.includes(tapped as ChickId) ? 'maze.hint.inside' : 'maze.hint.outside' }
+      // светват и двете пиленца отвън (вярно е кое да е от тях)
+      return { target: 'outside', phrase: CHICKS.includes(tapped as ChickId) && !step.out.includes(tapped as ChickId) ? 'maze.hint.inside' : 'maze.hint.outside' }
+    case 'chicks-up':
+      return { target: step.target, phrase: step.target === 'up' ? 'maze.hint.roof' : 'maze.hint.grass' }
     case 'stone':
       return { target: step.target, phrase: `maze.hint.${step.target}` }
     case 'frog':
@@ -356,17 +396,15 @@ export function mazeReducer(s: MazeState, a: MazeAction): MazeState {
       switch (step.kind) {
         case 'fork':
         case 'hide':
-        case 'chicks-out':
+        case 'chicks-up':
         case 'stone':
         case 'frog':
           return a.target === step.target ? finishStep(s, a.hintsOn) : miss()
-        case 'chicks-in': {
+        case 'chicks-out': {
+          // кое да е пиленце отвън е вярно; то подскача вътре
           const c = a.target as ChickId
           if (!CHICKS.includes(c)) return s
-          if (s.inside.includes(c)) return miss()
-          const inside = [...s.inside, c]
-          const next = { ...s, inside, hint: null, tries: 0 }
-          return inside.length === CHICKS.length ? finishStep(next, a.hintsOn) : next
+          return step.out.includes(c) ? finishStep({ ...s, inside: [c] }, a.hintsOn) : miss()
         }
         case 'door': {
           if (a.target !== step.seq[s.part].target) return miss()
@@ -382,7 +420,7 @@ export function mazeReducer(s: MazeState, a: MazeAction): MazeState {
       if (s.phase === 'success') {
         const lastStep = s.i === s.missions[s.m].steps.length - 1
         if (lastStep) return { ...s, phase: 'mission', stars: s.stars + 1 }
-        return { ...s, i: s.i + 1, phase: 'play', part: 0, wrong: 0, tries: 0, hint: null }
+        return { ...s, i: s.i + 1, phase: 'play', part: 0, wrong: 0, tries: 0, hint: null, inside: [] }
       }
       if (s.phase === 'mission') {
         if (s.m === s.missions.length - 1) return { ...s, phase: 'done' }
@@ -402,13 +440,13 @@ function validStep(st: Step): boolean {
   if (!st || typeof st !== 'object') return false
   switch (st.kind) {
     case 'fork':
-      return VERTS.includes(st.target)
+      return VERTS.includes(st.target) && !!st.marks && (['up', 'down'] as const).every((v) => LANDMARKS.includes(st.marks[v]))
     case 'hide':
       return TREASURES.includes(st.item) && PLACES.includes(st.target) && SIDES.includes(st.peek)
-    case 'chicks-in':
-      return true
     case 'chicks-out':
-      return CHICKS.includes(st.target)
+      return Array.isArray(st.out) && st.out.length === 2 && st.out.every((c) => CHICKS.includes(c))
+    case 'chicks-up':
+      return VERTS.includes(st.target) && SIDES.includes(st.side)
     case 'stone':
       return (st.target === 'near' || st.target === 'far') && SIDES.includes(st.side)
     case 'frog':

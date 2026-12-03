@@ -869,11 +869,27 @@ button.kg-chip:active {
   height: 52%;
 }
 
+/*
+ * Плодовете в чинийката: най-много два реда (--per-row плода на ред; първият ред е долу).
+ * Размерът на плода се съобразява с ширината на чинийката, за да не се трупат в кула върху мечето.
+ */
+.kg-bear-col {
+  container: bearcol / size;
+}
+
+.kg-plate-area {
+  container-type: inline-size;
+}
+
 .kg-plate-area__items {
+  /* не по-едър от чинийката (по ширина) и от мечето (по височина на колоната): купчинката остава под муцунката */
+  --per: var(--per-row, 1);
+  --f: min(var(--kg-plate-fruit), calc(84cqw / var(--per) + 16px), calc(var(--bs, 1) * 30cqh));
   position: absolute;
-  left: 8%;
-  right: 8%;
+  left: 50%;
   bottom: 18%;
+  width: calc(var(--per) * (var(--f) - 16px));
+  transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap-reverse;
   justify-content: center;
@@ -881,10 +897,23 @@ button.kg-chip:active {
   gap: 0 4px;
 }
 
+.kg-plate-area__items.is-two-rows {
+  --f: min(var(--kg-plate-fruit), calc(84cqw / var(--per) + 16px), calc(var(--bs, 1) * 22cqh));
+}
+
+/* широка и ниска колона (телефон хоризонтално): чинийката е широка — всички плодове в един ред */
+@container bearcol (min-aspect-ratio: 1 / 1) {
+  .kg-plate-area__items,
+  .kg-plate-area__items.is-two-rows {
+    --per: var(--n, 1);
+    --f: min(var(--kg-plate-fruit), calc(84cqw / var(--n, 1) + 16px), calc(var(--bs, 1) * 40cqh));
+  }
+}
+
 .kg-on-plate,
 .kg-ghost {
-  width: var(--kg-plate-fruit);
-  height: var(--kg-plate-fruit);
+  width: var(--f);
+  height: var(--f);
   margin: 0 -10px -18px;
   display: grid;
   place-items: center;

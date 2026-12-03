@@ -49,6 +49,8 @@ import {
 import {
   CHICKS,
   MISSION_TITLE,
+  WARM_UP,
+  demoPhrases,
   chicksInside,
   currentStep,
   makeAdventure,
@@ -62,6 +64,7 @@ import {
   stonesLayout,
   totalSteps,
   type ChickId,
+  type Landmark,
   type Gift,
   type MazeState,
   type Place,
@@ -138,7 +141,7 @@ function emphasize(step: Step, text: string): ReactNode {
       ? /(горната|долната)/
       : step.kind === 'hide'
         ? /( в | на | под )/
-        : step.kind === 'chicks-in' || step.kind === 'chicks-out'
+        : step.kind === 'chicks-out'
           ? /(вътре|вън)/
           : step.kind === 'stone'
             ? /(близо|далече)/
@@ -192,7 +195,7 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
   const demo = !journey && s.phase === 'play' && s.i === 0 && s.part === 0 && s.wrong === 0 && demoSeen < s.m
   const nudgeKey = `${s.m}.${s.i}.${s.part}.${taps}`
   const nudge = !journey && s.phase === 'play' && nudgedKey === nudgeKey
-  const demoIds = [...(s.m === 0 ? ['maze.intro'] : []), `maze.intro.${mission.id}`, `maze.demo.${mission.id}`]
+  const demoIds = demoPhrases(s.m, mission.id)
 
   // мястото за сцената (логически px) — сцената се подрежда според него
   const region = useRef<HTMLDivElement>(null)
@@ -461,7 +464,8 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
                   <Mascot mood="happy" size={70} />
                   <span>
                     {s.m === 0 && <span className="kg-maze__demo-story">{mazeText('maze.intro')} </span>}
-                    {mazeText(`maze.demo.${mission.id}`)}
+                    {WARM_UP[mission.id] && <span className="kg-maze__demo-warm" data-warm-up={mission.id}>{WARM_UP[mission.id]!.map(mazeText).join(' ')} </span>}
+                    {mission.id !== 'fork' && mazeText(`maze.demo.${mission.id}`)}
                   </span>
                 </p>
                 <BigGo onGo={startMission} icon="play" label={mazeText('maze.demo.go')} variant="check" data={{ 'data-demo-go': '1' }} className="kg-maze__go" />
@@ -633,7 +637,7 @@ function Zone({
   w?: number
   h?: number
   /** центърът на светлината при подсказка, ако е различен от центъра на зоната (напр. върху самото местенце) */
-  ring?: { x: number; y: number }
+  ring?: { x: number; y: number; r: number }
   hint: string | null
   shake: SceneProps['shake']
   tap: (t: string) => void
@@ -659,7 +663,7 @@ function Zone({
       onClick={() => !disabled && tap(id)}
       onKeyDown={onKey}
     >
-      {hint === id && (w && h ? <rect className="mz-ring" x={cx - w * 0.475} y={cy - h * 0.475} width={w * 0.95} height={h * 0.95} rx={h * 0.45} /> : <circle className="mz-ring" cx={ring?.x ?? cx} cy={ring?.y ?? cy} r={r * 0.95} />)}
+      {hint === id && (w && h ? <rect className="mz-ring" x={cx - w * 0.475} y={cy - h * 0.475} width={w * 0.95} height={h * 0.95} rx={h * 0.45} /> : <circle className="mz-ring" cx={ring?.x ?? cx} cy={ring?.y ?? cy} r={ring?.r ?? r * 0.95} />)}
       <g className="mz-zone__art">{children}</g>
       {w && h ? <rect className="mz-hit" x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={h / 2} /> : <circle className="mz-hit" cx={cx} cy={cy} r={r} />}
     </g>
@@ -700,8 +704,12 @@ const FORK_GEO = {
       [-20, 170, 300, 100],
       [-20, 560, 260, 100],
     ],
-    tree: [950, 195, 0.62] as Place3,
-    pond: [930, 670, 0.62] as Place3,
+    /** предметите в края на пътечките — всеки може да е и горе, и долу (разменят се случайно) */
+    marks: {
+      tree: { up: [950, 195, 0.62], down: [950, 690, 0.55] },
+      pond: { up: [925, 250, 0.55], down: [930, 670, 0.62] },
+      bush: { up: [940, 215, 0.95], down: [940, 670, 0.95] },
+    } as Record<Landmark, Record<Vertical, Place3>>,
     bush: [140, 690, 0.8] as Place3,
     suns: [
       [760, 40],
@@ -720,8 +728,11 @@ const FORK_GEO = {
       [-20, 330, 200, 90],
       [-20, 760, 180, 90],
     ],
-    tree: [480, 280, 0.75] as Place3,
-    pond: [440, 920, 0.8] as Place3,
+    marks: {
+      tree: { up: [480, 280, 0.75], down: [500, 960, 0.6] },
+      pond: { up: [455, 330, 0.7], down: [440, 920, 0.8] },
+      bush: { up: [500, 300, 0.95], down: [500, 935, 0.95] },
+    } as Record<Landmark, Record<Vertical, Place3>>,
     bush: [95, 985, 0.7] as Place3,
     suns: [
       [480, 60],
@@ -729,6 +740,15 @@ const FORK_GEO = {
       [520, 50],
     ],
   },
+}
+
+/** Предметът в края на пътечката (само украса). */
+function LandmarkAt({ id, at }: { id: Landmark; at: string }) {
+  return (
+    <g transform={at} data-landmark={id}>
+      {id === 'tree' ? <HillTree /> : id === 'pond' ? <Pond /> : <Bush />}
+    </g>
+  )
 }
 
 function ForkScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { box: SceneBox }) {
@@ -777,15 +797,11 @@ function ForkScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { bo
       )}
       <Zone id="up" label="Горната пътечка" cx={X(FORK.ends.up.x - 40)} cy={Y(FORK.ends.up.y - 30)} r={150 * k} hint={hint} shake={shake} tap={tap} disabled={done}>
         <path d={branchHit('up')} className="mz-branch-hit" strokeWidth={150 * k} />
-        <g transform={at(...FORK.tree)}>
-          <HillTree />
-        </g>
+        <LandmarkAt id={st.marks.up} at={at(...FORK.marks[st.marks.up].up)} />
       </Zone>
       <Zone id="down" label="Долната пътечка" cx={X(FORK.ends.down.x - 40)} cy={Y(FORK.ends.down.y)} r={150 * k} hint={hint} shake={shake} tap={tap} disabled={done}>
         <path d={branchHit('down')} className="mz-branch-hit" strokeWidth={150 * k} />
-        <g transform={at(...FORK.pond)}>
-          <Pond />
-        </g>
+        <LandmarkAt id={st.marks.down} at={at(...FORK.marks[st.marks.down].down)} />
       </Zone>
       <g transform={at(...FORK.bush)}>
         <Bush />
@@ -853,7 +869,7 @@ function HideScene({ s, step, hint, shake, tap, box }: SceneProps & { box: Scene
   // меко „местенце“ — еднакво на трите места през цялото време (не показва кое се търси)
   const spot = (p: Place) => !done && <ellipse className="mz-spot" cx={PX(p)} cy={PY(p, 30 * HIDE_SPOT[p].sc)} rx={50 * HIDE_SPOT[p].sc * k} ry={18 * HIDE_SPOT[p].sc * k} />
   const zone = (p: Place) => (
-    <Zone key={p} id={p} label={PLACE_LABEL[p]} cx={X(H.mush.x + side * HIDE_SPOT[p].zx)} cy={Y(H.mush.g) + HIDE_SPOT[p].zy * k} r={HIDE_SPOT[p].r * k} ring={{ x: PX(p), y: PY(p, 10 * HIDE_SPOT[p].sc) }} hint={hint} shake={shake} tap={tap} disabled={done} />
+    <Zone key={p} id={p} label={PLACE_LABEL[p]} cx={X(H.mush.x + side * HIDE_SPOT[p].zx)} cy={Y(H.mush.g) + HIDE_SPOT[p].zy * k} r={HIDE_SPOT[p].r * k} ring={{ x: PX(p), y: PY(p, -4 * HIDE_SPOT[p].sc), r: 72 * HIDE_SPOT[p].sc * k }} hint={hint} shake={shake} tap={tap} disabled={done} />
   )
   return (
     <g>
@@ -896,25 +912,36 @@ function HideScene({ s, step, hint, shake, tap, box }: SceneProps & { box: Scene
 const CHICKS_GEO = {
   land: {
     pen: { x: 560, y: 470, rx: 290, ry: 140 },
-    out: { c1: { x: 110, y: 640 }, c2: { x: 150, y: 300 }, c3: { x: 930, y: 660 } } as Record<ChickId, Pt>,
-    in: { c1: { x: 360, y: 470 }, c2: { x: 560, y: 520 }, c3: { x: 760, y: 460 } } as Record<ChickId, Pt>,
+    // отвън — ясно встрани от оградата (на тревата); отвътре — в средата на оградката
+    out: { c1: { x: 110, y: 640 }, c2: { x: 140, y: 320 }, c3: { x: 930, y: 660 }, c4: { x: 330, y: 690 } } as Record<ChickId, Pt>,
+    in: { c1: { x: 390, y: 470 }, c2: { x: 510, y: 530 }, c3: { x: 630, y: 455 }, c4: { x: 740, y: 520 } } as Record<ChickId, Pt>,
     coop: 830,
+    // стъпка 2: курничката в средата; пиленцето горе е на покрива, долу — на тревата до нея
+    up: { coop: { x: 520, y: 640 }, sc: 1.5, grass: 270 },
   },
   portrait: {
     pen: { x: 300, y: 640, rx: 270, ry: 140 },
-    out: { c1: { x: 95, y: 950 }, c2: { x: 110, y: 360 }, c3: { x: 505, y: 955 } } as Record<ChickId, Pt>,
-    in: { c1: { x: 110, y: 625 }, c2: { x: 300, y: 695 }, c3: { x: 490, y: 615 } } as Record<ChickId, Pt>,
+    out: { c1: { x: 90, y: 950 }, c2: { x: 100, y: 390 }, c3: { x: 510, y: 955 }, c4: { x: 300, y: 930 } } as Record<ChickId, Pt>,
+    in: { c1: { x: 140, y: 630 }, c2: { x: 250, y: 700 }, c3: { x: 360, y: 615 }, c4: { x: 460, y: 690 } } as Record<ChickId, Pt>,
     coop: 455,
+    up: { coop: { x: 300, y: 800 }, sc: 1.5, grass: 215 },
   },
 }
 
 function ChicksScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { box: SceneBox }) {
   const L = layout(box)
-  const { X, Y, k, at } = L
   const C = L.P ? CHICKS_GEO.portrait : CHICKS_GEO.land
+  return step.kind === 'chicks-up' ? <ChicksUp s={s} step={step} hint={hint} shake={shake} tap={tap} motion={motion} L={L} C={C} /> : <ChicksOut s={s} step={step} hint={hint} shake={shake} tap={tap} motion={motion} L={L} C={C} />
+}
+
+type ChicksProps = SceneProps & { L: ReturnType<typeof layout>; C: (typeof CHICKS_GEO)['land'] }
+
+/** Стъпка 1: две пиленца вътре, две вън; вярно е кое да е пиленце отвън — то подскача вътре. */
+function ChicksOut({ s, step, hint, shake, tap, motion, L, C }: ChicksProps) {
+  const { X, Y, k, at } = L
   const PEN = C.pen
   // вътре в оградката — спрямо центъра ѝ (оградката не се разтяга по височина)
-  const P = (p: { x: number; y: number }, isIn: boolean) => ({ x: X(p.x), y: isIn ? Y(PEN.y) + (p.y - PEN.y) * k : Y(p.y) })
+  const P = (p: Pt, isIn: boolean) => ({ x: X(p.x), y: isIn ? Y(PEN.y) + (p.y - PEN.y) * k : Y(p.y) })
   const inside = chicksInside(s)
   const done = s.phase !== 'play'
   const outsideHint = hint === 'outside'
@@ -925,7 +952,7 @@ function ChicksScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { 
     const p = P(isIn ? C.in[c] : C.out[c], isIn)
     const label = isIn ? 'Пиленце вътре в оградката' : 'Пиленце вън от оградката'
     return (
-      <Zone key={c} id={c} label={label} cx={p.x} cy={p.y - 45 * k} r={98 * k} hint={outsideHint && !isIn ? c : hint} shake={shake} tap={tap} disabled={done}>
+      <Zone key={c} id={c} label={label} cx={p.x} cy={p.y - 45 * k} r={92 * k} hint={outsideHint && !isIn ? c : hint} shake={shake} tap={tap} disabled={done}>
         <Mover x={p.x} y={p.y} k={1.05 * k} motion={motion}>
           <Chick happy={isIn && done} />
         </Mover>
@@ -941,10 +968,43 @@ function ChicksScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { 
         <Fence rx={PEN.rx} ry={PEN.ry} part="ground" />
         <Fence rx={PEN.rx} ry={PEN.ry} part="back" />
       </g>
-      {CHICKS.map(chick)}
+      {/* пиленцата отвън — по-напред от пиленцата вътре, за да е ясно кои са зад оградата */}
+      {CHICKS.filter((c) => inside.includes(c)).map(chick)}
       <g transform={at(PEN.x, PEN.y)} pointerEvents="none">
         <Fence rx={PEN.rx} ry={PEN.ry} part="front" />
       </g>
+      {CHICKS.filter((c) => !inside.includes(c)).map(chick)}
+    </g>
+  )
+}
+
+/** Стъпка 2: горе / долу — едно пиленце на покрива на курничката, друго на тревата до нея. */
+function ChicksUp({ s, step, hint, shake, tap, motion, L, C }: ChicksProps) {
+  const { X, Y, k } = L
+  const st = step as Extract<Step, { kind: 'chicks-up' }>
+  const U = C.up
+  const done = s.phase !== 'play'
+  const base = { x: X(U.coop.x), y: Y(U.coop.y) }
+  // рисуваната курничка е висока 240; билото на покрива — на ≈ 96 % от височината
+  const roof = { x: base.x, y: base.y - 240 * 0.96 * U.sc * k + 14 * k }
+  const grass = { x: base.x + (st.side === 'left' ? -1 : 1) * U.grass * k, y: base.y + 10 * k }
+  const chick = (id: Vertical, p: Pt, label: string) => {
+    const happy = done && st.target === id
+    return (
+      <Zone key={id} id={id} label={label} cx={p.x} cy={p.y - 48 * k} r={95 * k} hint={hint} shake={shake} tap={tap} disabled={done}>
+        <Mover x={p.x} y={p.y} k={1.05 * k} motion={motion}>
+          <Chick happy={happy} />
+        </Mover>
+      </Zone>
+    )
+  }
+  return (
+    <g data-kind={step.kind} data-side={st.side}>
+      <g transform={`translate(${base.x} ${base.y}) scale(${U.sc * k})`}>
+        <Coop />
+      </g>
+      {chick('up', roof, 'Пиленцето на покрива')}
+      {chick('down', grass, 'Пиленцето на тревата')}
     </g>
   )
 }

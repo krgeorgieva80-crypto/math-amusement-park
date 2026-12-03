@@ -11,12 +11,12 @@ function correct(s: MazeState): string {
   switch (st.kind) {
     case 'fork':
     case 'hide':
-    case 'chicks-out':
+    case 'chicks-up':
     case 'stone':
     case 'frog':
       return st.target
-    case 'chicks-in':
-      return CHICKS.find((c) => !s.inside.includes(c))!
+    case 'chicks-out':
+      return st.out[0]
     case 'door':
       return st.seq[s.part].target
   }
@@ -29,13 +29,13 @@ function wrongFor(s: MazeState): string {
     case 'hide':
       return st.target === 'front' ? 'behind' : 'front'
     case 'chicks-out':
-      return CHICKS.find((c) => c !== st.target)!
+      return CHICKS.find((c) => !st.out.includes(c))!
+    case 'chicks-up':
+      return st.target === 'up' ? 'down' : 'up'
     case 'stone':
       return st.target === 'near' ? 'far' : 'near'
     case 'frog':
       return st.target === 'front' ? 'behind' : 'front'
-    case 'chicks-in':
-      return s.inside[0] ?? 'nobody'
     case 'door':
       return st.seq[s.part].target === 'up' ? 'down' : 'up'
   }
@@ -46,8 +46,7 @@ function playAll(seed: number, wrongFirst = false): MazeState {
   let s = newGame(makeAdventure(seeded(seed)))
   for (let guard = 0; guard < 200 && s.phase !== 'done'; guard++) {
     if (s.phase === 'play') {
-      // при пиленцата грешка е възможна едва когато вече има пиленце вътре
-      if (wrongFirst && s.wrong === 0 && !(currentStep(s).kind === 'chicks-in' && s.inside.length === 0)) s = tap(s, wrongFor(s))
+      if (wrongFirst && s.wrong === 0) s = tap(s, wrongFor(s))
       s = tap(s, correct(s))
     } else s = next(s)
   }
@@ -73,7 +72,7 @@ describe('„Зайчето в лабиринта“ — приключение�
       expect(new Set(hs.map((x) => x.item)).size).toBe(3)
       expect(new Set(hs.map((x) => x.peek)).size).toBe(1)
       // 3: прибиране и разпознаване
-      expect(chicks.steps.map((x) => x.kind)).toEqual(['chicks-in', 'chicks-out'])
+      expect(chicks.steps.map((x) => x.kind)).toEqual(['chicks-out', 'chicks-up'])
       // 4: четири скока — близо / далече и жабчетата пред / зад се редуват, всяка двойка по веднъж
       expect(stones.steps.map((x) => x.kind)).toEqual(['stone', 'frog', 'stone', 'frog'])
       const t4 = stones.steps.map((x) => (x as { target: string }).target)
@@ -141,23 +140,59 @@ describe('„Зайчето в лабиринта“ — приключение�
     expect(s.wrong).toBe(3)
   })
 
-  it('пиленцата: всяко пиленце отвън влиза; пиленце отвътре е грешка; накрая всички са вътре', () => {
-    let s = newGame(makeAdventure(seeded(5)))
-    while (s.missions[s.m].id !== 'chicks') s = s.phase === 'play' ? tap(s, correct(s)) : next(s)
-    expect(chicksInside(s)).toEqual([])
-    s = tap(s, 'c2')
-    expect(chicksInside(s)).toEqual(['c2'])
-    s = tap(s, 'c2')
-    expect(s.wrong).toBe(1)
-    expect(s.hint?.phrase).toBe('maze.hint.inside')
-    s = tap(tap(s, 'c1'), 'c3')
+  it('пиленцата, стъпка 1: вярно е кое да е от двете пиленца отвън; то подскача вътре', () => {
+    for (const pickN of [0, 1]) {
+      let s = newGame(makeAdventure(seeded(5)))
+      while (s.missions[s.m].id !== 'chicks') s = s.phase === 'play' ? tap(s, correct(s)) : next(s)
+      const st = currentStep(s) as Extract<Step, { kind: 'chicks-out' }>
+      expect(st.out).toHaveLength(2)
+      // две вътре, две вън
+      expect(chicksInside(s)).toHaveLength(2)
+      for (const c of st.out) expect(chicksInside(s)).not.toContain(c)
+      // пиленце отвътре — грешка, с обяснение за „вътре“; на второ ниво светват и двете пиленца отвън
+      const inner = chicksInside(s)[0]
+      s = tap(s, inner)
+      expect(s.phase).toBe('play')
+      expect(s.hint).toMatchObject({ level: 1, phrase: 'maze.hint.inside' })
+      s = tap(s, inner)
+      expect(s.hint).toMatchObject({ level: 2, target: 'outside', phrase: 'maze.hint2.outside' })
+      s = tap(s, st.out[pickN])
+      expect(s.phase).toBe('success')
+      expect(chicksInside(s)).toContain(st.out[pickN])
+      expect(chicksInside(s)).toHaveLength(3)
+    }
+  })
+
+  it('пиленцата, стъпка 2: горе (на покрива) или долу (на тревата) — случайно', () => {
+    const seen = new Set<string>()
+    for (let seed = 1; seed < 80; seed++) {
+      const st = makeAdventure(seeded(seed))[2].steps[1] as Extract<Step, { kind: 'chicks-up' }>
+      expect(st.kind).toBe('chicks-up')
+      seen.add(`${st.target}-${st.side}`)
+    }
+    expect(seen.size).toBe(4)
+    let s = newGame(makeAdventure(seeded(7)))
+    while (!(s.missions[s.m].id === 'chicks' && s.i === 1)) s = s.phase === 'play' ? tap(s, correct(s)) : next(s)
+    const st = currentStep(s) as Extract<Step, { kind: 'chicks-up' }>
+    s = tap(s, st.target === 'up' ? 'down' : 'up')
+    expect(s.hint?.phrase).toBe(st.target === 'up' ? 'maze.hint.roof' : 'maze.hint.grass')
+    s = tap(s, st.target)
     expect(s.phase).toBe('success')
-    s = next(s)
-    const out = (currentStep(s) as Extract<Step, { kind: 'chicks-out' }>).target
-    expect(chicksInside(s)).toHaveLength(2)
-    expect(chicksInside(s)).not.toContain(out)
-    s = tap(s, out)
-    expect(chicksInside(s)).toEqual(CHICKS)
+  })
+
+  it('разклонът: предметите в края на пътечките не подсказват отговора', () => {
+    for (let seed = 1; seed < 300; seed++) {
+      const steps = makeAdventure(seeded(seed))[0].steps as Extract<Step, { kind: 'fork' }>[]
+      // в края на търсената пътечка всеки път стои различен предмет, и всеки предмет е веднъж „верен“ и веднъж „неверен“
+      const hit = steps.map((st) => st.marks[st.target])
+      const miss = steps.map((st) => st.marks[st.target === 'up' ? 'down' : 'up'])
+      expect(new Set(hit).size).toBe(3)
+      expect(new Set(miss).size).toBe(3)
+      for (const st of steps) expect(st.marks.up).not.toBe(st.marks.down)
+    }
+    // езерцето се среща и горе
+    const pondUp = Array.from({ length: 100 }, (_, i) => makeAdventure(seeded(i + 1))[0].steps).flat().some((st) => (st as Extract<Step, { kind: 'fork' }>).marks.up === 'pond')
+    expect(pondUp).toBe(true)
   })
 
   it('двустъпковото указание изисква и двете части в реда', () => {

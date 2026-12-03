@@ -5,7 +5,7 @@
  * Примерите преди всяка мисия показват понятията с други предмети, за да не издават отговора.
  */
 import { createContext, useContext, type ReactNode } from 'react'
-import { BigMushroom, Bunny, Chick, Fence, Frog, GiftArt, HillTree, MagicDoor, MazeDefs, Pond, Socket, Stone, Sun, TreasureArt } from './MazeArt'
+import { BigMushroom, Bunny, Chick, Coop, Fence, Frog, GiftArt, HillTree, MagicDoor, MazeDefs, Socket, Stone, TreasureArt } from './MazeArt'
 import type { Gift, MissionId, Step, Vertical } from './logic'
 
 const O = '#4a3560'
@@ -130,21 +130,6 @@ function StepPictureInner({ step, part, reveal }: { step: Step; part: number; re
         </Card>
       )
     }
-    case 'chicks-in':
-      return (
-        <Card>
-          <g transform="translate(24 84) scale(0.42)">
-            <Chick />
-          </g>
-          <g transform="translate(112 66) scale(0.13)">
-            <Fence rx={280} ry={150} part="ground" />
-            <Fence rx={280} ry={150} part="back" />
-            <Fence rx={280} ry={150} part="front" />
-          </g>
-          <Spot cx={112} cy={62} r={16} />
-          <Arrow x1={46} y1={60} x2={96} y2={62} w={5} />
-        </Card>
-      )
     case 'chicks-out':
       return (
         <Card>
@@ -167,6 +152,26 @@ function StepPictureInner({ step, part, reveal }: { step: Step; part: number; re
           </g>
         </Card>
       )
+    case 'chicks-up': {
+      // курничката и двете пиленца — на покрива и на тревата; на второ ниво — петно и стрелка към търсеното
+      const up = step.target === 'up'
+      const gx = step.side === 'left' ? 46 : 126
+      return (
+        <Card>
+          <g transform="translate(86 94) scale(0.3)">
+            <Coop />
+          </g>
+          <g transform="translate(86 30) scale(0.24)">
+            <Chick />
+          </g>
+          <g transform={`translate(${gx} 96) scale(0.24)`}>
+            <Chick />
+          </g>
+          <Spot cx={up ? 86 : gx} cy={up ? 20 : 84} r={14} />
+          <Arrow x1={up ? 40 : 86} y1={up ? 14 : 60} x2={up ? 70 : gx + (step.side === 'left' ? 14 : -14)} y2={up ? 20 : 80} w={5} />
+        </Card>
+      )
+    }
     case 'stone': {
       const near = step.target === 'near'
       return (
@@ -236,26 +241,21 @@ export function DemoArt({ mission }: { mission: MissionId }) {
       <MazeDefs />
       {mission === 'fork' && (
         <>
-          <path d="M40 180 H 220 C 300 180 320 80 520 70" fill="none" stroke={O} strokeWidth="46" strokeLinecap="round" />
-          <path d="M40 180 H 220 C 300 180 320 280 520 280" fill="none" stroke={O} strokeWidth="46" strokeLinecap="round" />
-          <path d="M40 180 H 220 C 300 180 320 80 520 70" fill="none" stroke="url(#mz-path)" strokeWidth="38" strokeLinecap="round" />
-          <path d="M40 180 H 220 C 300 180 320 280 520 280" fill="none" stroke="url(#mz-path)" strokeWidth="38" strokeLinecap="round" />
-          <g transform="translate(70 200) scale(0.55)">
-            <Bunny mood="look" />
+          {/* двигателна подготовка: зайчето се протяга нагоре и клякa — спокойно, без оценка */}
+          <g transform="translate(300 300)">
+            <g className="mz-warm mz-warm--updown">
+              <g transform="scale(1.05)">
+                <Bunny mood="happy" />
+              </g>
+            </g>
           </g>
           <g className="mz-demo__in" {...step(0)}>
-            <g transform="translate(550 50) scale(0.5)">
-              <Sun r={44} />
-            </g>
-            <Arrow x1={300} y1={150} x2={420} y2={82} w={9} />
-            <Label x={330} y={70}>горе</Label>
+            <Arrow x1={130} y1={170} x2={130} y2={60} w={9} />
+            <Label x={130} y={34}>горе</Label>
           </g>
           <g className="mz-demo__in" {...step(1)}>
-            <g transform="translate(540 300) scale(0.42)">
-              <Pond />
-            </g>
-            <Arrow x1={300} y1={210} x2={420} y2={268} w={9} color="#5fa8ff" />
-            <Label x={330} y={300} color="#5fa8ff">
+            <Arrow x1={470} y1={150} x2={470} y2={262} w={9} color="#5fa8ff" />
+            <Label x={470} y={296} color="#5fa8ff">
               долу
             </Label>
           </g>

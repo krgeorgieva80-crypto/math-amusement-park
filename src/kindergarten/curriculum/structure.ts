@@ -50,7 +50,7 @@ export interface KgAttraction {
 export const KG_ATTRACTIONS: KgAttraction[] = [
   { id: 'carousel', name: 'Вълшебната въртележка', core: 'quantity', intro: 'Тук броим, сравняваме и даваме на всеки по равно.', color: '#ff9ec4' },
   { id: 'giants-tower', name: 'Кулата на великаните', core: 'measurement', intro: 'Тук сравняваме кое е голямо и кое е малко, кое е високо и кое е ниско.', color: '#b9a3ff' },
-  { id: 'labyrinth', name: 'Приказният лабиринт', core: 'space', intro: 'Тук търсим къде е скрито: горе, долу, вляво, вдясно.', color: '#8fd9a8' },
+  { id: 'labyrinth', name: 'Приказният лабиринт', core: 'space', intro: 'Тук помагаме на зайчето да намери пътя: горе, долу, отпред, отзад.', color: '#8fd9a8' },
   { id: 'wonder-clock', name: 'Часовникът на чудесата', core: 'time', intro: 'Тук разказваме какво е било преди и какво става после.', color: '#ffd27a' },
   { id: 'shape-town', name: 'Градът на фигурите', core: 'shapes', intro: 'Тук откриваме кръгове, квадрати и триъгълници навсякъде около нас.', color: '#8fd3ff' },
 ]

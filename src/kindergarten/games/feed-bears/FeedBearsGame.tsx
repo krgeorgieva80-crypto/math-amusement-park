@@ -159,6 +159,10 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
     return t.need
   }
 
+  // плодовете в чинийката: до 3 — един ред; повече — най-много два реда, по-дребни (купчинката не закрива мечето)
+  const shown = (b: BearId) => Math.max(s.plates[b], ghosts(b))
+  const perRow = (b: BearId) => Math.max(1, shown(b) > 3 ? Math.ceil(shown(b) / 2) : shown(b))
+
   if (s.phase === 'done') {
     return (
       <div className="screen kg-screen kg-feed is-done">
@@ -269,6 +273,7 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
             key={b}
             className={`kg-bear-col kg-bear-col--${b} ${hover === b ? 'is-hover' : ''} ${s.hint && targets.includes(b) ? 'is-hint' : ''} ${s.phase === 'success' && targets.includes(b) ? 'is-fed' : ''}`}
             data-bear={b}
+            style={{ '--bs': BEAR_SCALE[b] } as CSSProperties}
           >
             <button
               type="button"
@@ -276,14 +281,13 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
               aria-label={`Дай на ${BEAR_NAME[b]}`}
               onClick={() => give(b)}
               disabled={s.phase !== 'play'}
-              style={{ '--bs': BEAR_SCALE[b] } as CSSProperties}
             >
               <Bear id={b} mood={mood(b)} size={300} />
             </button>
             <div className="kg-plate-area">
               <Plate id={b} className="kg-plate-area__plate" />
-              <div className="kg-plate-area__items">
-                {Array.from({ length: Math.max(s.plates[b], ghosts(b)) }, (_, i) =>
+              <div className={`kg-plate-area__items ${shown(b) > 3 ? 'is-two-rows' : ''}`} style={{ '--per-row': perRow(b), '--n': Math.max(1, shown(b)) } as CSSProperties}>
+                {Array.from({ length: shown(b) }, (_, i) =>
                   i < s.plates[b] ? (
                     s.phase === 'play' ? (
                       <button
