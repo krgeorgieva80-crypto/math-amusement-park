@@ -622,6 +622,7 @@ function Zone({
   children,
   w,
   h,
+  ring,
 }: {
   id: string
   label: string
@@ -631,6 +632,8 @@ function Zone({
   /** правоъгълна зона (широка ивица) — ширина и височина; иначе кръг с радиус r */
   w?: number
   h?: number
+  /** центърът на светлината при подсказка, ако е различен от центъра на зоната (напр. върху самото местенце) */
+  ring?: { x: number; y: number }
   hint: string | null
   shake: SceneProps['shake']
   tap: (t: string) => void
@@ -656,7 +659,7 @@ function Zone({
       onClick={() => !disabled && tap(id)}
       onKeyDown={onKey}
     >
-      {hint === id && (w && h ? <rect className="mz-ring" x={cx - w * 0.475} y={cy - h * 0.475} width={w * 0.95} height={h * 0.95} rx={h * 0.45} /> : <circle className="mz-ring" cx={cx} cy={cy} r={r * 0.95} />)}
+      {hint === id && (w && h ? <rect className="mz-ring" x={cx - w * 0.475} y={cy - h * 0.475} width={w * 0.95} height={h * 0.95} rx={h * 0.45} /> : <circle className="mz-ring" cx={ring?.x ?? cx} cy={ring?.y ?? cy} r={r * 0.95} />)}
       <g className="mz-zone__art">{children}</g>
       {w && h ? <rect className="mz-hit" x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={h / 2} /> : <circle className="mz-hit" cx={cx} cy={cy} r={r} />}
     </g>
@@ -850,7 +853,7 @@ function HideScene({ s, step, hint, shake, tap, box }: SceneProps & { box: Scene
   // меко „местенце“ — еднакво на трите места през цялото време (не показва кое се търси)
   const spot = (p: Place) => !done && <ellipse className="mz-spot" cx={PX(p)} cy={PY(p, 30 * HIDE_SPOT[p].sc)} rx={50 * HIDE_SPOT[p].sc * k} ry={18 * HIDE_SPOT[p].sc * k} />
   const zone = (p: Place) => (
-    <Zone key={p} id={p} label={PLACE_LABEL[p]} cx={X(H.mush.x + side * HIDE_SPOT[p].zx)} cy={Y(H.mush.g) + HIDE_SPOT[p].zy * k} r={HIDE_SPOT[p].r * k} hint={hint} shake={shake} tap={tap} disabled={done} />
+    <Zone key={p} id={p} label={PLACE_LABEL[p]} cx={X(H.mush.x + side * HIDE_SPOT[p].zx)} cy={Y(H.mush.g) + HIDE_SPOT[p].zy * k} r={HIDE_SPOT[p].r * k} ring={{ x: PX(p), y: PY(p, 10 * HIDE_SPOT[p].sc) }} hint={hint} shake={shake} tap={tap} disabled={done} />
   )
   return (
     <g>
