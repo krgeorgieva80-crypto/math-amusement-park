@@ -16,6 +16,8 @@ import { GladeScene } from '../../art/KgScenery'
 import { activityById } from '../../curriculum/activities'
 import { useKg } from '../../KgContext'
 import { KgTopBar } from '../../screens/KgTopBar'
+import { KgTeacherNote } from '../../screens/KgTeacherNote'
+import { playSummary } from '../../screens/playSummary'
 import { BEARS, BEAR_NAME, FIXED_PHRASES, feedReducer, instructionId, instructionText, makeTasks, newGame, type BearId, type FeedState, type Hint } from './logic'
 
 const ACTIVITY_ID = 'feed-bears'
@@ -40,7 +42,7 @@ export function FeedBearsGame({ onExit, onMap }: { onExit: () => void; onMap: ()
 
 function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: () => void; onMap: () => void; onRestart: () => void }) {
   const { width: w, height: h, portrait, toStage } = useStage()
-  const { group, settings, play, say, hasVoice, saveResult } = useKg()
+  const { group, settings, play, say, hasVoice } = useKg()
   const activity = activityById(ACTIVITY_ID)!
   const count = settings.taskCounts[ACTIVITY_ID] ?? activity.taskCount.default
   const [s, dispatch] = useReducer(feedReducer, count, (n: number) => newGame(makeTasks(n, Math.random)))
@@ -49,11 +51,6 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
   const [message, setMessage] = useState<string | null>(null)
   const [praise, setPraise] = useState(PRAISE[0])
   const [hover, setHover] = useState<BearId | null>(null)
-  // начало на играта — за продължителността в обобщения отчет
-  const started = useRef(0)
-  useEffect(() => {
-    started.current = Date.now()
-  }, [])
   const saved = useRef(false)
   const t = s.tasks[s.index]
   const group1 = settings.workMode === 'group'
@@ -64,11 +61,10 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
     if (s.phase === 'play') say(instructionId(t))
   }, [s.index, s.phase === 'play']) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // край — запис на обобщен резултат (без лични данни)
+  // край — празнуване (резултатът е само за тази игра — раздел „За учителя“; не се пази)
   useEffect(() => {
     if (s.phase !== 'done' || saved.current || !group) return
     saved.current = true
-    saveResult({ activity: ACTIVITY_ID, group, mode: settings.workMode, tasks: s.tasks.length, firstTry: s.firstTry, hinted: s.hinted, durationSec: Math.round((Date.now() - started.current) / 1000) })
     play('fanfare')
     say(group1 ? 'feed.end.group' : 'feed.end')
   }, [s.phase]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -168,7 +164,7 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
       <div className="screen kg-screen kg-feed is-done">
         <GladeScene w={w} h={h} horizon={h * (portrait ? 0.3 : 0.42)} />
         <Confetti seed={seed + 11} />
-        <KgTopBar onBack={onExit} backLabel="Към атракцията" />
+        <KgTopBar onBack={onExit} backLabel="Към атракцията" extra={<KgTeacherNote summary={playSummary({ done: null, total: s.tasks.length, unit: s.tasks.length === 1 ? 'задача' : 'задачи', firstTry: s.firstTry, hinted: s.hinted, hintsOn: settings.hintsOn })} />} />
         <div className="kg-done">
           <h1 className="kg-done__title">{group1 ? 'Браво, деца!' : 'Мечетата са сити!'}</h1>
           <div className="kg-done__bears" aria-hidden="true">

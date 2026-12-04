@@ -40,13 +40,11 @@ function layoutSpots(w: number, h: number, scale: number, portrait: boolean) {
 export function KgMap({
   onOpen,
   onHome,
-  onGroup,
   onTeacher,
   onPlay,
 }: {
   onOpen: (id: KgAttractionId) => void
   onHome: () => void
-  onGroup: () => void
   onTeacher: () => void
   onPlay: (activityId: string) => void
 }) {
@@ -69,7 +67,7 @@ export function KgMap({
   return (
     <div className="screen kg-screen kg-map">
       <KgMapScene w={w} h={h} path={path} />
-      <KgTopBar onBack={onHome} backLabel="Начален избор на парк" onGroup={onGroup} onTeacher={onTeacher} title="Приказен математически парк" />
+      <KgTopBar onBack={onHome} backLabel="Начален избор на парк" onTeacher={onTeacher} title="Приказен математически парк" />
       {KG_ATTRACTIONS.map((a, i) => {
         const [x, y] = pos[i]
         const ready = group ? activitiesFor(group, a.core).filter((x) => x.status === 'ready') : []

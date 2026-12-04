@@ -16,6 +16,9 @@ import { useApp } from '../../../core/AppContext'
 import { useStage } from '../../../core/Stage'
 import { useKg } from '../../KgContext'
 import { KgTopBar } from '../../screens/KgTopBar'
+import { loadSaved, storeSaved } from './progress'
+import { KgTeacherNote } from '../../screens/KgTeacherNote'
+import { playSummary, type PlaySummary } from '../../screens/playSummary'
 import { ArtProvider, useArt } from '../../art/sprites/Sprite'
 import { ART_GAME } from './art'
 import { PH, PW, isPhonePortrait, stonePortrait } from './portrait'
@@ -57,7 +60,6 @@ import {
   mazeReducer,
   mazeText,
   newGame,
-  restoreGame,
   stepPhrases,
   stepPhrasesFrom,
   stepText,
@@ -72,43 +74,10 @@ import {
   type Vertical,
 } from './logic'
 
-const ACTIVITY_ID = 'bunny-maze'
 const PRAISE = ['maze.praise.1', 'maze.praise.2', 'maze.praise.3']
 /** Проектно поле на всяка сцена; мащабира се равномерно в наличното място. */
 const DW = 1000
 const DH = 700
-
-/**
- * Недовършеното приключение се пази за сесията (без лични данни): ако детето или учителят излезе
- * по невнимание, при връщане зайчето продължава от същата мисия, без да губи звездичките.
- */
-const SAVE_KEY = 'kg.maze.progress.v1'
-/** След толкова време без игра приключението започва отначало. */
-const SAVE_TTL_MS = 3 * 60 * 60 * 1000
-interface Saved {
-  group: number | string
-  s: MazeState
-  started: number
-  at: number
-}
-function loadSaved(group: number | string | null): Saved | null {
-  try {
-    const raw = JSON.parse(sessionStorage.getItem(SAVE_KEY) || 'null') as Saved | null
-    if (!raw || raw.group !== group || typeof raw.at !== 'number' || Date.now() - raw.at > SAVE_TTL_MS) return null
-    const s = restoreGame(raw.s)
-    return s ? { ...raw, s, started: typeof raw.started === 'number' ? raw.started : Date.now() } : null
-  } catch {
-    return null
-  }
-}
-function storeSaved(v: Saved | null) {
-  try {
-    if (v) sessionStorage.setItem(SAVE_KEY, JSON.stringify(v))
-    else sessionStorage.removeItem(SAVE_KEY)
-  } catch {
-    /* без сесийно хранилище играта просто започва отначало */
-  }
-}
 
 export function BunnyMazeGame({ onExit, onMap }: { onExit: () => void; onMap: () => void }) {
   const [round, setRound] = useState(0)
@@ -166,7 +135,7 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
   // телефон хоризонтално: указанието е в горната лента, без групата — повече място за сцената
   const compact = !portrait && scale < 0.55
   const app = useApp()
-  const { group, settings, play, say, sayAll, hasVoice, saveResult } = useKg()
+  const { group, settings, play, say, sayAll, hasVoice } = useKg()
   // продължено приключение (ако има) или ново
   const [resumed] = useState(() => loadSaved(group))
   const [s, dispatch] = useReducer(mazeReducer, undefined, () => resumed?.s ?? newGame(makeAdventure(Math.random)))
@@ -283,11 +252,10 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
     sayAll([`maze.done.${mission.id}`, groupMode ? 'maze.star.group' : 'maze.star'])
   }, [s.phase, s.m]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // край — обобщен резултат без лични данни
+  // край — празнуване (резултатът е само за тази игра — раздел „За учителя“; не се пази)
   useEffect(() => {
     if (s.phase !== 'done' || saved.current || !group) return
     saved.current = true
-    saveResult({ activity: ACTIVITY_ID, group, mode: settings.workMode, tasks: totalSteps(s.missions), firstTry: s.firstTry, hinted: s.hinted, durationSec: Math.round((Date.now() - started.current) / 1000) })
     play('fanfare')
     say(groupMode ? 'maze.end.group' : 'maze.end')
   }, [s.phase]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -323,7 +291,11 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
     setDemoSeen(s.m)
   }
 
-  if (s.phase === 'done') return <Finale seed={seed} motion={motion} groupMode={groupMode} onRestart={() => (play('click'), onRestart())} onExit={onExit} onMap={onMap} w={w} h={h} portrait={portrait} />
+  if (s.phase === 'done') {
+    const steps = totalSteps(s.missions)
+    const summary = playSummary({ done: `${s.stars} от ${s.missions.length} мисии (${steps} стъпки)`, total: steps, unit: 'стъпки', firstTry: s.firstTry, hinted: s.hinted, hintsOn: settings.hintsOn })
+    return <Finale seed={seed} motion={motion} groupMode={groupMode} onRestart={() => (play('click'), onRestart())} onExit={onExit} onMap={onMap} w={w} h={h} portrait={portrait} summary={summary} />
+  }
 
   // мястото светва само на второ ниво на подсказката (първата грешка — само думи)
   const hintShown = s.hint?.level === 2
@@ -1327,7 +1299,7 @@ function VectorBackdrop({ w, h, portrait }: { w: number; h: number; portrait: bo
   )
 }
 
-function Finale({ seed, motion, groupMode, onRestart, onExit, onMap, w, h, portrait }: { seed: number; motion: boolean; groupMode: boolean; onRestart: () => void; onExit: () => void; onMap: () => void; w: number; h: number; portrait: boolean }) {
+function Finale({ seed, motion, groupMode, onRestart, onExit, onMap, w, h, portrait, summary }: { seed: number; motion: boolean; groupMode: boolean; onRestart: () => void; onExit: () => void; onMap: () => void; w: number; h: number; portrait: boolean; summary: PlaySummary }) {
   const mood: BunnyMood = 'happy'
   const hasArt = useArt().has('bg-garden')
   // телефон във вертикално положение: отделна, по-висока композиция на градината (зайчето е главният герой)
@@ -1342,7 +1314,7 @@ function Finale({ seed, motion, groupMode, onRestart, onExit, onMap, w, h, portr
     <div className={`screen kg-screen kg-maze is-done ${motion ? '' : 'is-still'} ${hasArt ? 'has-art' : ''} ${tall ? 'is-tall' : ''}`} data-phase="done">
       <MazeBackdrop w={w} h={h} portrait={portrait} light={light} home />
       <Confetti seed={seed + 31} />
-      <KgTopBar onBack={onExit} backLabel="Към атракцията" />
+      <KgTopBar onBack={onExit} backLabel="Към атракцията" extra={<KgTeacherNote summary={summary} />} />
       <div className="kg-done">
         <h1 className="kg-done__title">{groupMode ? 'Браво, деца!' : 'Ура!'} Зайчето е у дома!</h1>
         {/* градината оживява постепенно: домът, лехата с морковчета, цветята, приятелите, Златното морковче */}

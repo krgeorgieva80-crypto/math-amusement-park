@@ -20,6 +20,8 @@ import { GiantsTowerArt } from '../../art/KgAttractions'
 import { activityById } from '../../curriculum/activities'
 import { useKg } from '../../KgContext'
 import { KgTopBar } from '../../screens/KgTopBar'
+import { KgTeacherNote } from '../../screens/KgTeacherNote'
+import { playSummary } from '../../screens/playSummary'
 import { bootsReducer, bootsText, currentLead, hintPhrase, makeTasks, newGame, shelfRows, type BootsState, type HeroId, type Item } from './logic'
 
 const ACTIVITY_ID = 'giant-boots'
@@ -52,7 +54,7 @@ function BootsRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: 
   const oneRow = !portrait && scale < 0.55
   const app = useApp()
   const art = useArt()
-  const { group, settings, play, say, sayAll, hasVoice, saveResult } = useKg()
+  const { group, settings, play, say, sayAll, hasVoice } = useKg()
   const activity = activityById(ACTIVITY_ID)!
   const count = settings.taskCounts[ACTIVITY_ID] ?? activity.taskCount.default
   const [s, dispatch] = useReducer(bootsReducer, count, (n: number) => newGame(makeTasks(n, Math.random)))
@@ -65,16 +67,12 @@ function BootsRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: 
   // предметът „полита“ от рафта към героя (само при разрешено движение; не забавя играта)
   const [fly, setFly] = useState<{ key: number; item: Item; from: DOMRect; to: DOMRect; base: DOMRect } | null>(null)
   const motion = app.settings.animationsOn && !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  const started = useRef(0)
   const saved = useRef(false)
   const t = s.tasks[s.index]
   const lead = currentLead(s)
   const leadId = `boots.${lead}`
   const groupMode = settings.workMode === 'group'
 
-  useEffect(() => {
-    started.current = Date.now()
-  }, [])
 
   // инструкцията на задачата; в началото на играта — първо „Виж великана и джуджето!“
   useEffect(() => {
@@ -83,11 +81,10 @@ function BootsRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: 
     else say(leadId)
   }, [s.index, leadId, s.phase === 'play']) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // край — обобщен резултат без лични данни
+  // край — празнуване (резултатът е само за тази игра — раздел „За учителя“; не се пази)
   useEffect(() => {
     if (s.phase !== 'done' || saved.current || !group) return
     saved.current = true
-    saveResult({ activity: ACTIVITY_ID, group, mode: settings.workMode, tasks: s.tasks.length, firstTry: s.firstTry, hinted: s.hinted, durationSec: Math.round((Date.now() - started.current) / 1000) })
     play('fanfare')
     say(groupMode ? 'boots.end.group' : 'boots.end')
   }, [s.phase]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -185,7 +182,7 @@ function BootsRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: 
       <div className="screen kg-screen kg-boots is-done">
         <BootsBackground w={w} h={h} portrait={portrait} />
         <Confetti seed={seed + 21} />
-        <KgTopBar onBack={onExit} backLabel="Към атракцията" />
+        <KgTopBar onBack={onExit} backLabel="Към атракцията" extra={<KgTeacherNote summary={playSummary({ done: null, total: s.tasks.length, unit: s.tasks.length === 1 ? 'задача' : 'задачи', firstTry: s.firstTry, hinted: s.hinted, hintsOn: settings.hintsOn })} />} />
         <div className="kg-done">
           <h1 className="kg-done__title">{groupMode ? 'Браво, деца!' : 'Чудесно!'}</h1>
           <div className="kg-done__bears kg-boots__finale" aria-hidden="true">

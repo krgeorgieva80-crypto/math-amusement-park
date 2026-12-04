@@ -1,14 +1,19 @@
 /**
  * Запис за предучилищния модул — отделно от училищния парк (ключове kg.*).
  * Възрастовата група се пази само в текущия раздел на браузъра (sessionStorage).
- * Резултатите са обобщени по дейност, без лични данни за децата.
+ * Не се пази история на игрите между занятията и няма лични данни за децата.
  */
 import type { AgeGroupId, CoreId } from '../curriculum/types'
 
 const GROUP_KEY = 'kg.group.v1'
 const SETTINGS_KEY = 'kg.settings.v1'
+/**
+ * Резултати от по-стари версии (обобщени, без лични данни). Нови резултати между занятията вече не се събират —
+ * обобщението се вижда само за текущата игра (раздел „За учителя“ на финалния екран).
+ * Старите записи остават, докато учителят не ги изтрие изрично.
+ */
 const RESULTS_KEY = 'kg.results.v1'
-const MAX_RESULTS = 500
+const RESULTS_META_KEY = 'kg.results.meta.v1'
 
 export type WorkMode = 'solo' | 'group'
 
@@ -36,6 +41,7 @@ export const DEFAULT_KG_SETTINGS: KgSettings = {
   lesson: null,
 }
 
+/** Запис от по-стара версия (само за броене и изтриване). */
 export interface KgResult {
   id: string
   /** ISO дата и час */
@@ -90,35 +96,16 @@ export function saveKgSettings(s: KgSettings): void {
 }
 
 export function loadKgResults(): KgResult[] {
-  return read<KgResult[]>(local(), RESULTS_KEY) ?? []
+  const all = read<unknown>(local(), RESULTS_KEY)
+  return Array.isArray(all) ? (all.filter((r) => r && typeof r === 'object') as KgResult[]) : []
 }
 
-export function addKgResult(r: Omit<KgResult, 'id' | 'date'>): KgResult[] {
-  const all = [{ ...r, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, date: new Date().toISOString() }, ...loadKgResults()].slice(0, MAX_RESULTS)
-  write(local(), RESULTS_KEY, all)
-  return all
-}
-
+/** Изтрива само старите локални резултати на детския парк (настройките и училищният парк не се засягат). */
 export function clearKgResults(): void {
   try {
     local()?.removeItem(RESULTS_KEY)
+    local()?.removeItem(RESULTS_META_KEY)
   } catch {
     // нищо
   }
-}
-
-/** Обобщение по дейност и група за учителския отчет. */
-export function summarize(results: KgResult[]) {
-  const map = new Map<string, { activity: string; group: AgeGroupId; sessions: number; tasks: number; firstTry: number; hinted: number; groupSessions: number }>()
-  for (const r of results) {
-    const k = `${r.activity}|${r.group}`
-    const e = map.get(k) ?? { activity: r.activity, group: r.group, sessions: 0, tasks: 0, firstTry: 0, hinted: 0, groupSessions: 0 }
-    e.sessions++
-    e.tasks += r.tasks
-    e.firstTry += r.firstTry
-    e.hinted += r.hinted
-    if (r.mode === 'group') e.groupSessions++
-    map.set(k, e)
-  }
-  return [...map.values()].sort((a, b) => a.group - b.group || a.activity.localeCompare(b.activity))
 }

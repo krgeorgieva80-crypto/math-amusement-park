@@ -18,13 +18,11 @@ export function AttractionScreen({
   onBack,
   onPlay,
   onTeacher,
-  onGroup,
 }: {
   id: KgAttractionId
   onBack: () => void
   onPlay: (activityId: string) => void
   onTeacher: () => void
-  onGroup: () => void
 }) {
   const { width: w, height: h } = useStage()
   const { group, play, say, hasVoice } = useKg()
@@ -39,7 +37,7 @@ export function AttractionScreen({
   return (
     <div className="screen kg-screen kg-attraction" data-attraction={id}>
       <ChooserScene w={w} h={h} />
-      <KgTopBar onBack={onBack} backLabel="Към картата" onGroup={onGroup} onTeacher={onTeacher} />
+      <KgTopBar onBack={onBack} backLabel="Към картата" onTeacher={onTeacher} />
       <div className="kg-attraction__body">
         <div className="kg-attraction__hero">
           <svg viewBox="0 0 240 240" className="kg-attraction__art" aria-hidden="true">

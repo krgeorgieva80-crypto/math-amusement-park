@@ -3,10 +3,10 @@ import { GameButton } from '../../components/ui/GameButton'
 import { Toggle } from '../../components/ui/SoundControl'
 import { useStage } from '../../core/Stage'
 import { ChooserScene } from '../art/KgScenery'
-import { activitiesFor, activityById } from '../curriculum/activities'
+import { activitiesFor } from '../curriculum/activities'
 import { CORES, groupById } from '../curriculum/structure'
 import type { CoreId } from '../curriculum/types'
-import { summarize } from '../core/kgStorage'
+import { savedMaze, storeSaved } from '../games/bunny-maze/progress'
 import { allPhrases } from '../core/phrases'
 import { useKg } from '../KgContext'
 import { KgTopBar } from './KgTopBar'
@@ -34,18 +34,24 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
   )
 }
 
+/** Игри, които пазят незавършения ход (за „Продължи“ / „Започни отначало“). */
+const RESUMABLE: Record<string, { peek: (group: number | null) => { mission: number } | null; clear: () => void; unit: string; of: number }> = {
+  'bunny-maze': { peek: savedMaze, clear: () => storeSaved(null), unit: 'мисия', of: 5 },
+}
+
 /** Учителски панел за приказния парк — отделен от училищния. Групата се избира при влизане; тук само се вижда и сменя. */
 export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => void; onPlay: (activityId: string) => void; onGroup: () => void }) {
   const { width: w, height: h } = useStage()
-  const { group, settings, updateSettings, results, resetResults, recordedPhrases } = useKg()
+  const { group, settings, updateSettings, oldResults, clearOldResults, recordedPhrases } = useKg()
   const [core, setCore] = useState<CoreId>(settings.lesson?.core ?? 'quantity')
-  const [confirm, setConfirm] = useState(false)
+  const [confirmRestart, setConfirmRestart] = useState(false)
   const g = group ? groupById(group) : null
   const activity = group ? activitiesFor(group, core)[0] : undefined
   const ready = activity?.status === 'ready'
   const count = activity ? (settings.taskCounts[activity.id] ?? activity.taskCount.default) : 0
   const isLesson = settings.lesson?.activityId === activity?.id
-  const summary = summarize(results)
+  const resumable = activity ? RESUMABLE[activity.id] : undefined
+  const unfinished = resumable?.peek(group)
   const phrases = allPhrases().length
 
   return (
@@ -89,10 +95,43 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
                     options={Array.from({ length: activity.taskCount.max - activity.taskCount.min + 1 }, (_, i) => activity.taskCount.min + i).map((n) => ({ value: n, label: String(n) }))}
                     onChange={(n) => updateSettings({ taskCounts: { ...settings.taskCounts, [activity.id]: n } })}
                   />
+                  {unfinished && (
+                    <p className="teacher-note" data-unfinished>
+                      Има незавършена игра ({resumable!.unit} {unfinished.mission} от {resumable!.of}). Децата могат да продължат оттам или да започнат отначало.
+                    </p>
+                  )}
+                  {unfinished && confirmRestart && (
+                    <div className="kg-confirm" role="alertdialog" aria-label="Започни отначало">
+                      <span>Незавършената игра ще започне отначало. Сигурни ли сте?</span>
+                      <div className="kg-tcard__actions">
+                        <GameButton
+                          color="orange"
+                          size="md"
+                          icon="refresh"
+                          data-restart-confirm
+                          onClick={() => {
+                            resumable!.clear()
+                            setConfirmRestart(false)
+                            onPlay(activity.id)
+                          }}
+                        >
+                          Да, започни отначало
+                        </GameButton>
+                        <GameButton color="turquoise" size="md" onClick={() => setConfirmRestart(false)}>
+                          Отказ
+                        </GameButton>
+                      </div>
+                    </div>
+                  )}
                   <div className="kg-tcard__actions">
-                    <GameButton color="green" size="md" icon="play" onClick={() => onPlay(activity.id)}>
-                      Започни сега
+                    <GameButton color="green" size="md" icon="play" onClick={() => onPlay(activity.id)} data-start>
+                      {unfinished ? 'Продължи играта' : 'Започни сега'}
                     </GameButton>
+                    {unfinished && !confirmRestart && (
+                      <GameButton color="orange" size="md" icon="refresh" onClick={() => setConfirmRestart(true)} data-restart>
+                        Започни отначало
+                      </GameButton>
+                    )}
                     {isLesson ? (
                       <GameButton color="orange" size="md" icon="close" onClick={() => updateSettings({ lesson: null })}>
                         Премахни „Днешна игра“
@@ -131,57 +170,38 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
           />
         </section>
 
-        <section className="teacher-card kg-tcard kg-tcard--report">
-          <h3 className="teacher-card__title">Обобщен отчет</h3>
-          <p className="teacher-note">Пазят се само обобщени данни на това устройство — без имена и лични данни на децата.</p>
-          {summary.length === 0 ? (
-            <div className="results-empty">Все още няма изиграни игри.</div>
-          ) : (
-            <table className="results-table kg-report">
-              <thead>
-                <tr>
-                  <th>Игра</th>
-                  <th>Група</th>
-                  <th>Игри</th>
-                  <th>Задачи</th>
-                  <th>От първия опит</th>
-                  <th>С подсказка</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.map((r) => (
-                  <tr key={`${r.activity}-${r.group}`}>
-                    <td>{activityById(r.activity)?.title ?? r.activity}</td>
-                    <td>{groupById(r.group).short}</td>
-                    <td>
-                      {r.sessions}
-                      {r.groupSessions ? ` (${r.groupSessions} групови)` : ''}
-                    </td>
-                    <td>{r.tasks}</td>
-                    <td>{r.firstTry}</td>
-                    <td>{r.hinted}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {summary.length > 0 &&
-            (confirm ? (
-              <div className="kg-tcard__actions">
-                <GameButton color="orange" size="sm" icon="trash" onClick={() => (resetResults(), setConfirm(false))}>
-                  Да, изтрий отчета
-                </GameButton>
-                <GameButton color="turquoise" size="sm" onClick={() => setConfirm(false)}>
-                  Отказ
-                </GameButton>
-              </div>
-            ) : (
-              <GameButton color="orange" size="sm" icon="trash" onClick={() => setConfirm(true)}>
-                Изтрий отчета
-              </GameButton>
-            ))}
-        </section>
+        {oldResults > 0 && <OldResults count={oldResults} onClear={clearOldResults} />}
       </div>
     </div>
+  )
+}
+
+/** Стари локални резултати (от по-стари версии): нови не се събират; изтриване само с изрично потвърждение. */
+function OldResults({ count, onClear }: { count: number; onClear: () => void }) {
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <section className="teacher-card kg-tcard kg-tcard--old" data-old-results={count}>
+      <h3 className="teacher-card__title">Стари локални резултати</h3>
+      <p className="teacher-note">
+        На това устройство има {count} {count === 1 ? 'запис' : 'записа'} от по-стари версии на парка. Приложението вече не събира резултати между занятията — кратко обобщение на текущата игра има на финалния екран, в раздела „За учителя“.
+      </p>
+      {confirm ? (
+        <div className="kg-confirm" role="alertdialog" aria-label="Изтриване на старите резултати">
+          <span>Ще се изтрият само старите резултати на детския парк. Настройките и училищният парк не се засягат. Действието не може да се отмени.</span>
+          <div className="kg-tcard__actions">
+            <GameButton color="orange" size="sm" icon="trash" onClick={() => (onClear(), setConfirm(false))} data-clear-confirm>
+              Да, изтрий старите резултати
+            </GameButton>
+            <GameButton color="turquoise" size="sm" onClick={() => setConfirm(false)}>
+              Отказ
+            </GameButton>
+          </div>
+        </div>
+      ) : (
+        <GameButton color="orange" size="sm" icon="trash" onClick={() => setConfirm(true)} data-clear>
+          Изтрий старите резултати
+        </GameButton>
+      )}
+    </section>
   )
 }

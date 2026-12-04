@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useApp } from '../core/AppContext'
 import { sound, type SoundName } from '../core/sound'
 import type { AgeGroupId } from './curriculum/types'
-import { addKgResult, clearKgResults, loadGroup, loadKgResults, loadKgSettings, saveGroup, saveKgSettings, type KgResult, type KgSettings } from './core/kgStorage'
+import { clearKgResults, loadGroup, loadKgResults, loadKgSettings, saveGroup, saveKgSettings, type KgSettings } from './core/kgStorage'
 import { voice } from './core/voice'
 
 interface KgContextValue {
@@ -10,9 +10,10 @@ interface KgContextValue {
   setGroup: (g: AgeGroupId) => void
   settings: KgSettings
   updateSettings: (patch: Partial<KgSettings>) => void
-  results: KgResult[]
-  saveResult: (r: Omit<KgResult, 'id' | 'date'>) => void
-  resetResults: () => void
+  /** Брой стари локални резултати (от по-стари версии; нови не се събират). */
+  oldResults: number
+  /** Изтрива старите локални резултати (след изрично потвърждение в учителския панел). */
+  clearOldResults: () => void
   /** Звуков ефект (само ако звукът в приказния парк е включен). */
   play: (name: SoundName) => void
   /** Гласова инструкция; връща false, ако няма запис. */
@@ -30,7 +31,7 @@ export function KgProvider({ children }: { children: ReactNode }) {
   const app = useApp()
   const [group, setGroupState] = useState<AgeGroupId | null>(loadGroup)
   const [settings, setSettings] = useState<KgSettings>(loadKgSettings)
-  const [results, setResults] = useState<KgResult[]>(loadKgResults)
+  const [oldResults, setOldResults] = useState(() => loadKgResults().length)
   const [speaking, setSpeaking] = useState<string | null>(null)
   const [recorded, setRecorded] = useState(voice.recorded)
 
@@ -73,11 +74,10 @@ export function KgProvider({ children }: { children: ReactNode }) {
       },
       settings,
       updateSettings,
-      results,
-      saveResult: (r) => setResults(addKgResult(r)),
-      resetResults: () => {
+      oldResults,
+      clearOldResults: () => {
         clearKgResults()
-        setResults([])
+        setOldResults(loadKgResults().length)
       },
       play: (name) => {
         if (settings.soundOn) sound.play(name)
@@ -88,7 +88,7 @@ export function KgProvider({ children }: { children: ReactNode }) {
       speaking,
       recordedPhrases: recorded,
     }),
-    [group, settings, updateSettings, results, speaking, recorded],
+    [group, settings, updateSettings, oldResults, speaking, recorded],
   )
 
   return <KgContext.Provider value={value}>{children}</KgContext.Provider>

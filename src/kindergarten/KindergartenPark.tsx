@@ -51,13 +51,15 @@ function KgRouter({ onExit }: { onExit: () => void }) {
         <FeedBearsGame onExit={back} onMap={toMap} />
       )
   } else if (typeof screen === 'object') {
-    content = <AttractionScreen id={screen.attraction} onBack={() => setScreen('map')} onPlay={(id) => setScreen({ play: id })} onTeacher={openTeacher} onGroup={() => setScreen('group')} />
+    content = <AttractionScreen id={screen.attraction} onBack={() => setScreen('map')} onPlay={(id) => setScreen({ play: id })} onTeacher={openTeacher} />
   } else if (screen === 'group') {
-    content = <GroupScreen onChosen={() => setScreen('map')} onBack={group ? () => setScreen('map') : onExit} />
+    // групата се избира веднъж при влизане; смяна — само от учителския панел (и връщане в него)
+    const after: KgScreen = group ? 'teacher' : 'map'
+    content = <GroupScreen onChosen={() => setScreen(after)} onBack={group ? () => setScreen(after) : onExit} />
   } else if (screen === 'teacher') {
     content = <KgTeacherScreen onBack={() => setScreen(returnTo)} onPlay={(id) => setScreen({ play: id })} onGroup={() => setScreen('group')} />
   } else {
-    content = <KgMap onOpen={(id) => setScreen({ attraction: id })} onHome={onExit} onGroup={() => setScreen('group')} onTeacher={openTeacher} onPlay={(id) => setScreen({ play: id })} />
+    content = <KgMap onOpen={(id) => setScreen({ attraction: id })} onHome={onExit} onTeacher={openTeacher} onPlay={(id) => setScreen({ play: id })} />
   }
 
   const key = typeof screen === 'object' ? JSON.stringify(screen) : screen
