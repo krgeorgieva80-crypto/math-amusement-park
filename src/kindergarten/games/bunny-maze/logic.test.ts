@@ -53,7 +53,7 @@ function playAll(seed: number, wrongFirst = false): MazeState {
   return s
 }
 
-describe('„Зайчето в лабиринта“ — приключението', () => {
+describe('„Приказният лабиринт“ — приключението', () => {
   it('пет мисии в постоянен ред, с постепенно усложняване', () => {
     for (let seed = 1; seed < 200; seed++) {
       const ms = makeAdventure(seeded(seed))

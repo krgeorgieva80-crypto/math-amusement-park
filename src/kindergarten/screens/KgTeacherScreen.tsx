@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { GameButton } from '../../components/ui/GameButton'
 import { Toggle } from '../../components/ui/SoundControl'
 import { useStage } from '../../core/Stage'
 import { ChooserScene } from '../art/KgScenery'
 import { activitiesFor } from '../curriculum/activities'
-import { CORES, groupById } from '../curriculum/structure'
+import { methodCardFor } from '../curriculum/methodCards'
+import { CORES, coreById, groupById } from '../curriculum/structure'
 import type { CoreId } from '../curriculum/types'
 import { savedMaze, storeSaved } from '../games/bunny-maze/progress'
 import { allPhrases } from '../core/phrases'
 import { useKg } from '../KgContext'
+import { KgMethodCard } from './KgMethodCard'
 import { KgTopBar } from './KgTopBar'
 
 function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; disabled?: boolean }[]; onChange: (v: T) => void }) {
@@ -45,6 +47,8 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
   const { group, settings, updateSettings, oldResults, clearOldResults, recordedPhrases } = useKg()
   const [core, setCore] = useState<CoreId>(settings.lesson?.core ?? 'quantity')
   const [confirmRestart, setConfirmRestart] = useState(false)
+  const [methodOpen, setMethodOpen] = useState(false)
+  const closeMethod = useCallback(() => setMethodOpen(false), [])
   const g = group ? groupById(group) : null
   const activity = group ? activitiesFor(group, core)[0] : undefined
   const ready = activity?.status === 'ready'
@@ -52,12 +56,16 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
   const isLesson = settings.lesson?.activityId === activity?.id
   const resumable = activity ? RESUMABLE[activity.id] : undefined
   const unfinished = resumable?.peek(group)
+  const method = activity && ready ? methodCardFor(activity.id) : undefined
   const phrases = allPhrases().length
 
   return (
     <div className="screen kg-screen kg-teacher">
       <ChooserScene w={w} h={h} />
       <KgTopBar onBack={onBack} backLabel="Назад" title="За учителя · Детска градина" />
+      {methodOpen && method && activity && g && (
+        <KgMethodCard card={method} title={activity.title} meta={`${g.name} · ${g.ages} · ${coreById(activity.core).name}`} onClose={closeMethod} />
+      )}
       <div className="kg-teacher__body">
         <section className="teacher-card kg-tcard">
           <h3 className="teacher-card__title">Група и игра за занятието</h3>
@@ -130,6 +138,11 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
                     {unfinished && !confirmRestart && (
                       <GameButton color="orange" size="md" icon="refresh" onClick={() => setConfirmRestart(true)} data-restart>
                         Започни отначало
+                      </GameButton>
+                    )}
+                    {method && (
+                      <GameButton color="purple" size="md" icon="info" onClick={() => setMethodOpen(true)} data-method>
+                        Методическа карта
                       </GameButton>
                     )}
                     {isLesson ? (
