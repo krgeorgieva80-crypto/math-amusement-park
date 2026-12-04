@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useApp } from '../core/AppContext'
 import { sound, type SoundName } from '../core/sound'
 import type { AgeGroupId } from './curriculum/types'
-import { addKgResult, clearKgResults, deleteKgResult, kgStorageInfo, loadGroup, loadKgResults, loadKgSettings, saveGroup, saveKgSettings, type KgResult, type KgSettings, type KgStorageInfo } from './core/kgStorage'
+import { addKgResult, clearKgResults, loadGroup, loadKgResults, loadKgSettings, saveGroup, saveKgSettings, type KgResult, type KgSettings } from './core/kgStorage'
 import { voice } from './core/voice'
 
 interface KgContextValue {
@@ -13,10 +13,6 @@ interface KgContextValue {
   results: KgResult[]
   saveResult: (r: Omit<KgResult, 'id' | 'date'>) => void
   resetResults: () => void
-  /** Изтрива един запис (след потвърждение в учителския панел). */
-  deleteResult: (id: string) => void
-  /** Колко записа има, колко стари са премахнати автоматично, неуспешен запис. */
-  storage: KgStorageInfo
   /** Звуков ефект (само ако звукът в приказния парк е включен). */
   play: (name: SoundName) => void
   /** Гласова инструкция; връща false, ако няма запис. */
@@ -83,8 +79,6 @@ export function KgProvider({ children }: { children: ReactNode }) {
         clearKgResults()
         setResults([])
       },
-      deleteResult: (id) => setResults(deleteKgResult(id)),
-      storage: kgStorageInfo(results),
       play: (name) => {
         if (settings.soundOn) sound.play(name)
       },

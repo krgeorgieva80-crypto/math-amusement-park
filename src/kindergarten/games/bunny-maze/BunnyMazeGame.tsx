@@ -16,8 +16,6 @@ import { useApp } from '../../../core/AppContext'
 import { useStage } from '../../../core/Stage'
 import { useKg } from '../../KgContext'
 import { KgTopBar } from '../../screens/KgTopBar'
-import { findKgRun } from '../../core/kgStorage'
-import { carryFrom, mazeDetail } from './report'
 import { ArtProvider, useArt } from '../../art/sprites/Sprite'
 import { ART_GAME } from './art'
 import { PH, PW, isPhonePortrait, stonePortrait } from './portrait'
@@ -85,7 +83,6 @@ const DH = 700
  * по невнимание, при връщане зайчето продължава от същата мисия, без да губи звездичките.
  */
 const SAVE_KEY = 'kg.maze.progress.v1'
-const newRunId = () => `maze-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 /** След толкова време без игра приключението започва отначало. */
 const SAVE_TTL_MS = 3 * 60 * 60 * 1000
 interface Saved {
@@ -93,8 +90,6 @@ interface Saved {
   s: MazeState
   started: number
   at: number
-  /** Номер на приключението в отчета (продължената игра допълва същия запис). */
-  runId?: string
 }
 function loadSaved(group: number | string | null): Saved | null {
   try {
@@ -174,10 +169,6 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
   const { group, settings, play, say, sayAll, hasVoice, saveResult } = useKg()
   // продължено приключение (ако има) или ново
   const [resumed] = useState(() => loadSaved(group))
-  // педагогически отчет: един запис за цялото приключение (и при продължаване)
-  const runId = useRef(resumed?.runId ?? newRunId())
-  const [carry] = useState(() => (resumed?.runId ? carryFrom(findKgRun(resumed.runId)?.detail, resumed.s) : undefined))
-  const [nudges, setNudges] = useState(0)
   const [s, dispatch] = useReducer(mazeReducer, undefined, () => resumed?.s ?? newGame(makeAdventure(Math.random)))
   // преход по пътечката: при старт (входът → мисия 1), между мисиите, към дома и при продължаване
   const [journey, setJourney] = useState<{ from: number; to: number; kind: JourneyKind } | null>(() =>
@@ -229,26 +220,8 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
   // напредъкът се пази след всяка промяна; след финала — изчиства се
   useEffect(() => {
     if (s.phase === 'done' || !group) storeSaved(null)
-    else storeSaved({ group, s, started: started.current || Date.now(), at: Date.now(), runId: runId.current })
+    else storeSaved({ group, s, started: started.current || Date.now(), at: Date.now() })
   }, [s, group])
-
-  // запис за учителя — след всяко докосване и стъпка (и при прекъсване остава като „незавършена игра“);
-  // записът започва едва след първия опит на детето
-  useEffect(() => {
-    if (!group || (!s.log.length && !s.tries && !carry?.items.length)) return
-    if (s.phase === 'done' && saved.current) return
-    if (s.phase === 'done') saved.current = true
-    saveResult({
-      activity: ACTIVITY_ID,
-      group,
-      mode: settings.workMode,
-      tasks: totalSteps(s.missions),
-      firstTry: s.firstTry,
-      hinted: s.hinted,
-      durationSec: Math.round((Date.now() - (started.current || Date.now())) / 1000),
-      detail: mazeDetail(s, settings.hintsOn, runId.current, carry, nudges),
-    })
-  }, [s, nudges]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // „Продължи“ / „Напред“ — едно натискане е една крачка (двойно докосване не прескача празнуването)
   const stepKey = `${s.m}.${s.i}.${s.phase}`
@@ -290,7 +263,6 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
     if (s.phase !== 'play' || demo || journey) return
     const t = setTimeout(() => {
       setNudgedKey(nudgeKey)
-      setNudges((n) => n + 1)
       say('maze.nudge')
     }, NUDGE_AFTER_MS)
     return () => clearTimeout(t)
@@ -311,9 +283,11 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
     sayAll([`maze.done.${mission.id}`, groupMode ? 'maze.star.group' : 'maze.star'])
   }, [s.phase, s.m]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // край (резултатът вече е записан по-горе — без лични данни)
+  // край — обобщен резултат без лични данни
   useEffect(() => {
-    if (s.phase !== 'done') return
+    if (s.phase !== 'done' || saved.current || !group) return
+    saved.current = true
+    saveResult({ activity: ACTIVITY_ID, group, mode: settings.workMode, tasks: totalSteps(s.missions), firstTry: s.firstTry, hinted: s.hinted, durationSec: Math.round((Date.now() - started.current) / 1000) })
     play('fanfare')
     say(groupMode ? 'maze.end.group' : 'maze.end')
   }, [s.phase]) // eslint-disable-line react-hooks/exhaustive-deps

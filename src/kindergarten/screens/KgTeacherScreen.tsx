@@ -10,7 +10,6 @@ import { summarize } from '../core/kgStorage'
 import { allPhrases } from '../core/phrases'
 import { useKg } from '../KgContext'
 import { KgTopBar } from './KgTopBar'
-import { PedagogyCard } from './KgPedagogyReport'
 
 function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; disabled?: boolean }[]; onChange: (v: T) => void }) {
   return (
@@ -157,7 +156,6 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
                     <td>
                       {r.sessions}
                       {r.groupSessions ? ` (${r.groupSessions} групови)` : ''}
-                      {r.unfinished ? ` + ${r.unfinished} незавършени` : ''}
                     </td>
                     <td>{r.tasks}</td>
                     <td>{r.firstTry}</td>
@@ -167,13 +165,11 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
               </tbody>
             </table>
           )}
-          {summary.length > 0 && <p className="teacher-note">Сумите са за завършените игри; незавършените (прекъснати) се броят отделно.</p>}
           {summary.length > 0 &&
             (confirm ? (
               <div className="kg-tcard__actions">
-                <span className="kg-alert">Ще се изтрият всички записи на това устройство — и подробните педагогически отчети. Действието не може да се отмени.</span>
                 <GameButton color="orange" size="sm" icon="trash" onClick={() => (resetResults(), setConfirm(false))}>
-                  Да, изтрий всички записи
+                  Да, изтрий отчета
                 </GameButton>
                 <GameButton color="turquoise" size="sm" onClick={() => setConfirm(false)}>
                   Отказ
@@ -185,8 +181,6 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
               </GameButton>
             ))}
         </section>
-
-        <PedagogyCard />
       </div>
     </div>
   )
