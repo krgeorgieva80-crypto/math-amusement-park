@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react'
 import type { KgAttractionId } from '../curriculum/types'
+import { useArtSet } from './sprites/Sprite'
 
 const O = '#4a3560'
 const SW = 3
@@ -13,9 +14,11 @@ export interface KgArtProps {
   y?: number
   size?: number
   className?: string
+  /** „map“ — малък размер (картата, началният екран): рисуваното изображение е в отделна, опростена версия. */
+  variant?: 'map' | 'full'
 }
 
-function Frame({ x, y, size = 240, className, children, label }: KgArtProps & { children: ReactNode; label: string }) {
+function Frame({ x, y, size = 240, className, children, label }: Omit<KgArtProps, 'variant'> & { children: ReactNode; label: string }) {
   return (
     <svg x={x} y={y} width={size} height={size} viewBox="0 0 240 240" className={`kg-art ${className ?? ''}`} role="img" aria-label={label} overflow="visible">
       {children}
@@ -58,8 +61,32 @@ function Pony({ x, y, s = 1, color, mane }: { x: number; y: number; s?: number; 
   )
 }
 
+/**
+ * Рисувано изображение на атракция (папка public/kg/art/park/), вписано в полето 240×240 и стъпило долу в средата.
+ * За малките размери се използва „<име>-map“, ако го има; иначе — голямото. Без файл — векторната рисунка.
+ */
+function Painted({ name, p, label, children }: { name: string; p: KgArtProps; label: string; children: ReactNode }) {
+  const art = useArtSet('park')
+  const url = (p.variant === 'map' && art.url(`${name}-map`)) || art.url(name)
+  if (!url) return <>{children}</>
+  return (
+    <Frame {...p} label={label}>
+      <image href={url} x="0" y="0" width="240" height="240" preserveAspectRatio="xMidYMax meet" data-painted={name} />
+    </Frame>
+  )
+}
+
 // ───────────── 1. Вълшебната въртележка ─────────────
 export function CarouselArt(p: KgArtProps) {
+  return (
+    <Painted name="carousel" p={p} label="Вълшебната въртележка">
+      <CarouselVector {...p} />
+    </Painted>
+  )
+}
+
+/** Векторната въртележка — резервна рисунка, докато няма рисувано изображение. */
+function CarouselVector({ variant: _v, ...p }: KgArtProps) {
   const scallop = Array.from({ length: 9 }, (_, i) => i)
   return (
     <Frame {...p} label="Вълшебната въртележка">

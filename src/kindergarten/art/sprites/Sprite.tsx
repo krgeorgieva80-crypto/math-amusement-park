@@ -19,6 +19,20 @@ export function ArtProvider({ game, children }: { game: string; children: ReactN
 // eslint-disable-next-line react-refresh/only-export-components
 export const useArt = () => useContext(ArtContext)
 
+/** Набор изображения извън игрите (напр. атракциите на картата): зарежда се веднъж и се споделя. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useArtSet(game: string): ArtSet {
+  const [set, setSet] = useState<ArtSet>(EMPTY_ART_SET)
+  useEffect(() => {
+    let alive = true
+    loadArtSet(game).then((s) => alive && setSet(s))
+    return () => {
+      alive = false
+    }
+  }, [game])
+  return set
+}
+
 /**
  * Изображение от художествения набор; ако файлът още липсва — резервната векторна рисунка.
  * Изображението запълва своя контейнер (object-fit: contain), подравнено долу в центъра.

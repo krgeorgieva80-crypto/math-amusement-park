@@ -34,7 +34,7 @@ export function ParkChooser({ onChoose }: { onChoose: (p: ParkId) => void }) {
             <span className="park-card__art" aria-hidden="true">
               {p.id === 'kindergarten' ? (
                 <svg viewBox="0 0 420 260" className="park-card__svg">
-                  <CarouselArt x={20} y={0} size={250} />
+                  <CarouselArt x={20} y={0} size={250} variant="map" />
                   <g transform="translate(262 92)">
                     <Bear id="small" mood="happy" size={150} />
                   </g>

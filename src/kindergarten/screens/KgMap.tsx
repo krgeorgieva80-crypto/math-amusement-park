@@ -88,7 +88,7 @@ export function KgMap({
           >
             {isLesson && <span className="kg-spot__ribbon">Днешна игра</span>}
             <svg className="kg-spot__art" viewBox="0 0 240 240" width={art} height={art} aria-hidden="true">
-              <Art size={240} />
+              <Art size={240} variant="map" />
             </svg>
             <span className="kg-spot__sign" style={{ borderColor: a.color }}>
               <span className="kg-spot__name">{a.name}</span>
