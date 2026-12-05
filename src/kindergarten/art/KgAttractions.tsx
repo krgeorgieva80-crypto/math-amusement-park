@@ -2,7 +2,7 @@
  * Петте атракции на приказния парк — оригинални SVG илюстрации в поле 240×240.
  * Обща визуална идентичност с училищния парк (очертания, обем, светлини), но по-мека пастелна гама.
  */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { KgAttractionId } from '../curriculum/types'
 import { useArtSet } from './sprites/Sprite'
 
@@ -67,11 +67,22 @@ function Pony({ x, y, s = 1, color, mane }: { x: number; y: number; s?: number; 
  */
 function Painted({ name, p, label, children }: { name: string; p: KgArtProps; label: string; children: ReactNode }) {
   const art = useArtSet('park')
-  const url = (p.variant === 'map' && art.url(`${name}-map`)) || art.url(name)
+  // Ако файлът не се зареди: картата пробва голямата версия, накрая остава векторната рисунка.
+  const [failed, setFailed] = useState<readonly string[]>([])
+  const url = [p.variant === 'map' ? art.url(`${name}-map`) : null, art.url(name)].find((u): u is string => Boolean(u) && !failed.includes(u!))
   if (!url) return <>{children}</>
   return (
     <Frame {...p} label={label}>
-      <image href={url} x="0" y="0" width="240" height="240" preserveAspectRatio="xMidYMax meet" data-painted={name} />
+      <image
+        href={url}
+        x="0"
+        y="0"
+        width="240"
+        height="240"
+        preserveAspectRatio="xMidYMax meet"
+        data-painted={name}
+        onError={() => setFailed((f) => [...f, url])}
+      />
     </Frame>
   )
 }

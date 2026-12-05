@@ -1,3 +1,6 @@
 {
-  "files": {}
+  "files": {
+    "carousel": "carousel.webp",
+    "carousel-map": "carousel-map.webp"
+  }
 }
