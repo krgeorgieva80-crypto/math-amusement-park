@@ -16,7 +16,7 @@ import { ArtProvider, useArt } from '../../art/sprites/Sprite'
 import { useApp } from '../../../core/AppContext'
 import { ART_GAME, type HeroState } from './art'
 import { BootsBackground, HeroSprite, ItemSprite, MatSprite, ShelfSprite, SuccessBurst } from './BootsSprites'
-import { GiantsTowerArt } from '../../art/KgAttractions'
+import { GiantsTowerVector } from '../../art/KgAttractions'
 import { activityById } from '../../curriculum/activities'
 import { useKg } from '../../KgContext'
 import { KgTopBar } from '../../screens/KgTopBar'
@@ -223,7 +223,7 @@ function BootsRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: 
       {/* кулата е част от рисувания фон; отделно се показва само при заместващата векторна поляна */}
       {!art.has('bg-wide') && !art.has('bg-tall') && (
         <svg className="kg-boots__tower" viewBox="0 0 240 240" aria-hidden="true">
-          <GiantsTowerArt size={240} />
+          <GiantsTowerVector size={240} />
         </svg>
       )}
       <KgTopBar

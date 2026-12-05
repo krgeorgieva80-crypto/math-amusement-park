@@ -146,6 +146,15 @@ function CarouselVector({ variant: _v, ...p }: KgArtProps) {
 // ───────────── 2. Кулата на великаните ─────────────
 export function GiantsTowerArt(p: KgArtProps) {
   return (
+    <Painted name="giants-tower" p={p} label="Кулата на великаните">
+      <GiantsTowerVector {...p} />
+    </Painted>
+  )
+}
+
+/** Векторната кула — резервна рисунка; използва се и в одобрената игра „Големи и малки ботуши“ (там остава непроменена). */
+export function GiantsTowerVector({ variant: _v, ...p }: KgArtProps) {
+  return (
     <Frame {...p} label="Кулата на великаните">
       <defs>
         <linearGradient id="kga-gt-stone" x1="0" x2="1">
@@ -202,6 +211,15 @@ export function GiantsTowerArt(p: KgArtProps) {
 
 // ───────────── 3. Приказният лабиринт ─────────────
 export function LabyrinthArt(p: KgArtProps) {
+  return (
+    <Painted name="labyrinth" p={p} label="Приказният лабиринт">
+      <LabyrinthVector {...p} />
+    </Painted>
+  )
+}
+
+/** Векторният лабиринт — резервна рисунка, докато няма рисувано изображение. */
+function LabyrinthVector({ variant: _v, ...p }: KgArtProps) {
   const hedge = (d: string, k: string) => <path key={k} d={d} fill="#7fd08f" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
   return (
     <Frame {...p} label="Приказният лабиринт">

@@ -39,6 +39,24 @@
   height: 100%;
 }
 
+/* рисуваният фон на картата: запълва екрана, излишното се изрязва равномерно от краищата */
+.kg-scene--painted {
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  user-select: none;
+  pointer-events: none;
+}
+.kg-scene--painted.is-loaded {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kg-scene--painted {
+    transition: none;
+  }
+}
+
 /* ───────────── горна лента ───────────── */
 .kg-top {
   position: absolute;

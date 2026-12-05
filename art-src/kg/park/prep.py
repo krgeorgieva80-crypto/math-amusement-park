@@ -1,6 +1,8 @@
 """Подготовка на рисуваните атракции на картата („Вълшебната въртележка“ и следващите).
 
 Употреба:  python3 -I prep.py <оригинал.png> <public/kg/art/park> <име> [<оригинал-за-картата.png>]
+           python3 -I prep.py --box <оригинал.png> …   (центриране по очертанието, не по основата)
+           python3 -I prep.py --bg <фон.png> <public/kg/art/park> <име>   (фон без прозрачност)
 
 - Почиства алфа канала (ореол под 24/255 → прозрачно, над 235/255 → плътно; малки откъснати петънца).
 - Изрязва изображението и го поставя на платно, симетрично около основата (стъпва долу в средата).
@@ -40,13 +42,14 @@ def clean(a):
     return out
 
 
-def anchored(a, pad=8):
-    """Платно, симетрично около основата: x — центърът на долните 4 % от изображението, y — долният ръб."""
+def anchored(a, pad=8, by_box=False):
+    """Платно, симетрично около основата: x — центърът на долните 4 % от изображението, y — долният ръб.
+    by_box: x — средата на очертанието (за несиметрични композиции, напр. табелка отстрани)."""
     al = a[..., 3]
     ys, xs = np.nonzero(al)
     x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
     band = al[max(y0, y1 - int((y1 - y0) * 0.04)):y1, x0:x1].astype(float)
-    cx = x0 + (band.sum(0) * np.arange(x1 - x0)).sum() / max(band.sum(), 1)
+    cx = (x0 + x1) / 2 if by_box else x0 + (band.sum(0) * np.arange(x1 - x0)).sum() / max(band.sum(), 1)
     half = int(np.ceil(max(cx - x0, x1 - cx))) + pad
     H = (y1 - y0) + pad
     out = np.zeros((H, 2 * half, 4), np.uint8)
@@ -60,12 +63,15 @@ def anchored(a, pad=8):
     return out
 
 
+BY_BOX = False
+
+
 def load(path):
     im = Image.open(path).convert('RGBA')
     a = np.array(im)
     if a[..., 3].min() == 255:
         sys.exit(f'{path}: няма прозрачен фон — нужен е PNG с прозрачност')
-    return anchored(clean(a))
+    return anchored(clean(a), by_box=BY_BOX)
 
 
 def save(arr, path, longest, sharpen=False):
@@ -80,7 +86,40 @@ def save(arr, path, longest, sharpen=False):
     return im.size, os.path.getsize(path)
 
 
+BG = 2560
+
+
+def background(src, out, name):
+    """Фон: без прозрачност, без изрязване; не се уголемява (най-дългата страна до 2560 px)."""
+    im = Image.open(src).convert('RGB')
+    f = min(1.0, BG / max(im.size))
+    if f < 1:
+        im = im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
+    path = f'{out}/{name}.webp'
+    im.save(path, 'WEBP', quality=84, method=6)
+    return im.size, os.path.getsize(path)
+
+
+def add_to_manifest(out, names):
+    mpath = f'{out}/manifest.json'
+    manifest = json.load(open(mpath)) if os.path.exists(mpath) else {'files': {}}
+    for n in names:
+        manifest['files'][n] = f'{n}.webp'
+    json.dump(manifest, open(mpath, 'w'), indent=2, ensure_ascii=False)
+    open(mpath, 'a').write('\n')
+
+
 def main():
+    if len(sys.argv) == 5 and sys.argv[1] == '--bg':
+        _, _, src, out, name = sys.argv
+        (w, h), b = background(src, out, name)
+        add_to_manifest(out, [name])
+        print(f'{name}: {w}×{h}, съотношение {w / h:.3f}, {b // 1024} KB')
+        return
+    global BY_BOX
+    if '--box' in sys.argv:
+        sys.argv.remove('--box')
+        BY_BOX = True
     if len(sys.argv) < 4:
         sys.exit(__doc__)
     src, out, name = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -90,12 +129,7 @@ def main():
     report = {}
     report[name] = save(full, f'{out}/{name}.webp', FULL)
     report[f'{name}-map'] = save(load(map_src) if map_src else full, f'{out}/{name}-map.webp', MAP, sharpen=True)
-    mpath = f'{out}/manifest.json'
-    manifest = json.load(open(mpath)) if os.path.exists(mpath) else {'files': {}}
-    manifest['files'][name] = f'{name}.webp'
-    manifest['files'][f'{name}-map'] = f'{name}-map.webp'
-    json.dump(manifest, open(mpath, 'w'), indent=2, ensure_ascii=False)
-    open(mpath, 'a').write('\n')
+    add_to_manifest(out, [name, f'{name}-map'])
     for k, ((w, h), b) in report.items():
         print(f'{k}: {w}×{h}, съотношение {w / h:.3f}, {b // 1024} KB')
 

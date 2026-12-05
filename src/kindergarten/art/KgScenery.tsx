@@ -167,8 +167,28 @@ export function GladeScene({ w, h, horizon }: { w: number; h: number; horizon: n
   )
 }
 
+function MapPathStrokes({ path }: { path: string }) {
+  return (
+    <>
+      <path d={path} fill="none" stroke="#e8c88a" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={path} fill="none" stroke="url(#kg-path)" strokeWidth="54" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={path} fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="5" strokeDasharray="14 30" strokeLinecap="round" />
+    </>
+  )
+}
+
+/** Само пътеката между атракциите — върху рисувания фон на картата. */
+export function KgMapPath({ w, h, path }: { w: number; h: number; path: string }) {
+  return (
+    <svg className="kg-scene" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+      <KgDefs />
+      <MapPathStrokes path={path} />
+    </svg>
+  )
+}
+
 /** Фон на картата на приказния парк: ливада с дъга, езерце и пътека между атракциите. */
-export function KgMapScene({ w, h, path }: { w: number; h: number; path: string }) {
+export function KgMapScene({ w, h, path, noPath = false }: { w: number; h: number; path: string; noPath?: boolean }) {
   const horizon = h * 0.18
   return (
     <svg className="kg-scene" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
@@ -217,9 +237,7 @@ export function KgMapScene({ w, h, path }: { w: number; h: number; path: string 
         )
       })()}
       {/* пътека */}
-      <path d={path} fill="none" stroke="#e8c88a" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round" />
-      <path d={path} fill="none" stroke="url(#kg-path)" strokeWidth="54" strokeLinecap="round" strokeLinejoin="round" />
-      <path d={path} fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="5" strokeDasharray="14 30" strokeLinecap="round" />
+      {!noPath && <MapPathStrokes path={path} />}
       {/* украси */}
       {[
         [0.04, 0.32, 0],

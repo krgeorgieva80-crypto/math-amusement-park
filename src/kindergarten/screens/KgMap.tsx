@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from '../../components/ui/Icon'
 import { useStage } from '../../core/Stage'
 import { KG_ATTRACTION_ART } from '../art/KgAttractions'
-import { KgMapScene } from '../art/KgScenery'
+import { KgMapPath, KgMapScene } from '../art/KgScenery'
+import { useArtSet } from '../art/sprites/Sprite'
 import { activitiesFor, activityById } from '../curriculum/activities'
 import { KG_ATTRACTIONS } from '../curriculum/structure'
 import type { KgAttractionId } from '../curriculum/types'
@@ -37,6 +38,36 @@ function layoutSpots(w: number, h: number, scale: number, portrait: boolean) {
   return { art, pos: KG_ATTRACTIONS.map((_, i) => [(0.12 + 0.19 * i) * w, i % 2 ? y2 : y1] as const) }
 }
 
+/**
+ * Фонът на картата: рисуваната поляна (хоризонтална или вертикална според екрана), а пътеката — отделно отгоре.
+ * Докато изображението се зарежда или ако не се зареди — векторната поляна.
+ */
+function MapBackdrop({ w, h, path }: { w: number; h: number; path: string }) {
+  const art = useArtSet('park')
+  const name = w < h ? 'bg-park-tall' : 'bg-park-wide'
+  const url = art.url(name)
+  const [loaded, setLoaded] = useState<Record<string, 'ok' | 'error'>>({})
+  const state = url ? loaded[url] : undefined
+  if (!url || state === 'error') return <KgMapScene w={w} h={h} path={path} />
+  return (
+    <>
+      {state !== 'ok' && <KgMapScene w={w} h={h} path={path} noPath />}
+      <img
+        key={url}
+        className={`kg-scene kg-scene--painted ${state === 'ok' ? 'is-loaded' : ''}`}
+        src={url}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        data-painted={name}
+        onLoad={() => setLoaded((s) => ({ ...s, [url]: 'ok' }))}
+        onError={() => setLoaded((s) => ({ ...s, [url]: 'error' }))}
+      />
+      <KgMapPath w={w} h={h} path={path} />
+    </>
+  )
+}
+
 export function KgMap({
   onOpen,
   onHome,
@@ -66,7 +97,7 @@ export function KgMap({
 
   return (
     <div className="screen kg-screen kg-map">
-      <KgMapScene w={w} h={h} path={path} />
+      <MapBackdrop w={w} h={h} path={path} />
       <KgTopBar onBack={onHome} backLabel="Начален избор на парк" onTeacher={onTeacher} title="Приказен математически парк" />
       {KG_ATTRACTIONS.map((a, i) => {
         const [x, y] = pos[i]

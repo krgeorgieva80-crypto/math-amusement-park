@@ -1,6 +1,12 @@
 {
   "files": {
     "carousel": "carousel.webp",
-    "carousel-map": "carousel-map.webp"
+    "carousel-map": "carousel-map.webp",
+    "giants-tower": "giants-tower.webp",
+    "giants-tower-map": "giants-tower-map.webp",
+    "labyrinth": "labyrinth.webp",
+    "labyrinth-map": "labyrinth-map.webp",
+    "bg-park-wide": "bg-park-wide.webp",
+    "bg-park-tall": "bg-park-tall.webp"
   }
 }
