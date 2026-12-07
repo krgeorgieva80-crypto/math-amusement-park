@@ -172,38 +172,22 @@ function StepPictureInner({ step, part, reveal }: { step: Step; part: number; re
         </Card>
       )
     }
-    case 'stone': {
-      const near = step.target === 'near'
+    case 'leap':
+      // свободен скок: зайчето и двете камъчета — нищо не е отбелязано (и двата избора са верни)
       return (
         <Card>
           <g transform="translate(18 88) scale(0.3)">
-            <Bunny mood="look" />
+            <Bunny mood="happy" />
           </g>
           <rect x="34" y="62" width="126" height="34" rx="10" fill="url(#mz-water)" />
-          {reveal ? (
-            <g transform={`translate(${near ? 62 : 138} 84) scale(0.22)`}>
-              <Stone />
-            </g>
-          ) : (
-            <>
-              <g transform="translate(62 84) scale(0.22)">
-                <Stone />
-              </g>
-              <g transform="translate(138 84) scale(0.22)">
-                <Stone />
-              </g>
-            </>
-          )}
-          {!near && reveal && (
-            <g transform="translate(138 78) scale(0.32)">
-              <Frog />
-            </g>
-          )}
-          <Spot cx={near ? 62 : 138} cy={78} r={15} />
-          <Arrow x1={32} y1={46} x2={near ? 56 : 128} y2={near ? 62 : 60} w={5} />
+          <g transform="translate(62 84) scale(0.22)">
+            <Stone />
+          </g>
+          <g transform="translate(138 84) scale(0.22)">
+            <Stone />
+          </g>
         </Card>
       )
-    }
     case 'door':
       return (
         <span className="mz-pics">
@@ -327,24 +311,31 @@ export function DemoArt({ mission }: { mission: MissionId }) {
       )}
       {mission === 'stones' && (
         <>
-          <rect x="120" y="150" width="466" height="140" rx="40" fill="url(#mz-water)" stroke={O} strokeWidth="4" />
-          <g transform="translate(70 270) scale(0.8)">
-            <Frog />
+          {/* пред / зад камъчето — както в сцената: жабчето отзад се подава над камъчето, жабчето отпред е на листо пред него */}
+          <rect x="40" y="170" width="520" height="130" rx="40" fill="url(#mz-water)" stroke={O} strokeWidth="4" />
+          <g className="mz-demo__in" {...step(0)}>
+            <ellipse cx="148" cy="286" rx="46" ry="13" fill="#7ed957" stroke={O} strokeWidth="3" opacity="0.9" />
+          </g>
+          <g transform="translate(166 236) scale(0.75)">
+            <Stone />
           </g>
           <g className="mz-demo__in" {...step(0)}>
-            <g transform="translate(200 250) scale(0.75)">
-              <LilyPad />
+            <g transform="translate(148 282) scale(0.56)">
+              <Frog />
             </g>
-            <Arrow x1={104} y1={200} x2={168} y2={226} w={7} />
-            <Label x={170} y={120}>близо</Label>
+            <Label x={166} y={96}>пред</Label>
           </g>
           <g className="mz-demo__in" {...step(1)}>
-            <g transform="translate(530 250) scale(0.75)">
-              <LilyPad />
+            <g transform="translate(442 239) scale(0.56)">
+              <Frog />
             </g>
-            <Arrow x1={110} y1={172} x2={490} y2={226} w={7} color="#5fa8ff" />
-            <Label x={500} y={120} color="#5fa8ff">
-              далече
+          </g>
+          <g transform="translate(434 236) scale(0.75)">
+            <Stone />
+          </g>
+          <g className="mz-demo__in" {...step(1)}>
+            <Label x={434} y={96} color="#5fa8ff">
+              зад
             </Label>
           </g>
         </>
@@ -390,15 +381,6 @@ function Apple() {
       <path d="M0 -8 q 2 -14 10 -20" fill="none" stroke={O} strokeWidth="4" strokeLinecap="round" />
       <path d="M8 -22 q 14 -8 22 2 q -12 6 -22 -2 Z" fill="#7ed957" stroke={O} strokeWidth="3" />
       <path d="M-22 4 q 2 -10 10 -12" fill="none" stroke="#ffd1d1" strokeWidth="5" strokeLinecap="round" />
-    </g>
-  )
-}
-
-function LilyPad() {
-  return (
-    <g>
-      <path d="M0 0 m -60 0 a 60 22 0 1 0 120 0 a 60 22 0 1 0 -120 0 Z M0 0 L 50 -12 L 56 6 Z" fill="#7ed957" stroke={O} strokeWidth="4" fillRule="evenodd" />
-      <circle cx="-20" cy="-4" r="8" fill="#ffc2d8" stroke={O} strokeWidth="2.5" />
     </g>
   )
 }

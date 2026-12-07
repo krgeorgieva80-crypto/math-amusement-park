@@ -4,7 +4,8 @@
  *   1. Разклонът — горе / долу (избор от две пътечки; предметите в края на пътечките се разменят и не подсказват)
  *   2. Съкровищата на катеричката — пред / зад гъбката (основно), на гъбката (обогатяване); три места винаги свободни
  *   3. Пиленцата у дома — вън от оградката (кое да е от двете пиленца отвън), после горе / долу (на покрива / на тревата)
- *   4. Камъчетата в поточето — четири скока: близо / далече (обогатяване) и жабчетата пред / зад камъчето (основно)
+ *   4. Камъчетата в поточето — три скока при жабчето пред / зад камъчето (основно), накрая свободен скок
+ *      „близо или далече — избери ти“ (игрови елемент, без оценяване)
  *   5. Вълшебната врата — горе / долу (основно), независимо за всеки подарък, накрая двустъпково указание
  * Основните цели за първа група (Наредба № 5, „Пространствени отношения“): горе, долу, отпред, отзад.
  * Чиста логика без React: задачите, проверката на отговора, подсказките и фразите.
@@ -40,7 +41,8 @@ export type Step =
   | { kind: 'hide'; item: Treasure; target: Place; /** откъде се подава мястото „зад“ (еднакво за цялата мисия) */ peek: Side }
   | { kind: 'chicks-out'; /** двете пиленца вън от оградката (другите две са вътре); вярно е кое да е от тях */ out: ChickId[] }
   | { kind: 'chicks-up'; target: Vertical; /** от коя страна на курничката е пиленцето на тревата */ side: Side }
-  | { kind: 'stone'; target: 'near' | 'far'; /** накъде е далечното камъче, когато зайчето е в средата */ side: Side }
+  /** свободен скок: детето избира близкото или далечното камъче — и двете са верни, не се оценява */
+  | { kind: 'leap'; /** накъде е далечното камъче, когато зайчето е в средата */ side: Side }
   | { kind: 'frog'; target: 'front' | 'behind'; /** при кое камъче (ляво / дясно) жабчето е отзад */ side: Side }
   | { kind: 'door'; seq: { item: Gift; target: Vertical }[] }
 
@@ -78,14 +80,12 @@ export function makeAdventure(rng: Rng): Mission[] {
   const places = shuffle<Place>(['front', 'behind', pick<Place>(['front', 'behind', 'on'], rng)], rng)
   const items = shuffle<Treasure>(['key', 'acorn', 'cone'], rng)
   const peek = side()
-  // 4. четири скока: нечетните — близо / далече, четните — жабчетата пред / зад (всяка двойка в случаен ред)
-  const nf = shuffle<'near' | 'far'>(['near', 'far'], rng)
-  const fb = shuffle<'front' | 'behind'>(['front', 'behind'], rng)
+  // 4. три скока при жабчетата: „пред“ и „зад“ поне по веднъж, третият — случаен; накрая свободен скок
+  //    „близо или далече“ (избира детето, не се оценява) — без редуване на различни понятия
+  const fb = shuffle<'front' | 'behind'>(['front', 'behind', pick<'front' | 'behind'>(['front', 'behind'], rng)], rng)
   const stones: Step[] = [
-    { kind: 'stone', target: nf[0], side: side() },
-    { kind: 'frog', target: fb[0], side: side() },
-    { kind: 'stone', target: nf[1], side: side() },
-    { kind: 'frog', target: fb[1], side: side() },
+    ...fb.map((target): Step => ({ kind: 'frog', target, side: side() })),
+    { kind: 'leap', side: side() },
   ]
   // 5. горе / долу — независимо за всеки подарък (може и едно и също); последната стъпка — две указания
   const gifts = shuffle<Gift>(['star', 'flower', 'heart', 'leaf'], rng)
@@ -118,6 +118,8 @@ export function makeAdventure(rng: Rng): Mission[] {
 }
 
 export const totalSteps = (ms: Mission[]) => ms.reduce((n, m) => n + m.steps.length, 0)
+/** Стъпките, които имат верен отговор (свободният скок не се брои в отчета за учителя). */
+export const assessedSteps = (ms: Mission[]) => ms.reduce((n, m) => n + m.steps.filter((st) => st.kind !== 'leap').length, 0)
 
 // ───────────── фрази ─────────────
 
@@ -144,10 +146,11 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.chicks.out', text: 'Покажи пиленце, което е вън от оградката.' },
   { id: 'maze.chicks.up', text: 'Покажи пиленцето, което е горе.' },
   { id: 'maze.chicks.down', text: 'Покажи пиленцето, което е долу.' },
-  { id: 'maze.stone.near', text: 'Помогни на зайчето да скочи на близкото камъче.' },
-  { id: 'maze.stone.far', text: 'Зайчето прави голям скок! Покажи камъчето, което е далече от зайчето.' },
-  { id: 'maze.frog.behind', text: 'Покажи жабчето, което е зад камъчето.' },
-  { id: 'maze.frog.front', text: 'Покажи жабчето, което е пред камъчето.' },
+  { id: 'maze.frog.behind', text: 'Зайчето скача при жабчето, което е зад камъчето. Покажи го!' },
+  { id: 'maze.frog.front', text: 'Зайчето скача при жабчето, което е пред камъчето. Покажи го!' },
+  { id: 'maze.leap', text: 'Последен скок! Близкото или далечното камъче? Избери ти!' },
+  { id: 'maze.leap.near', text: 'Малък скок — близо!' },
+  { id: 'maze.leap.far', text: 'Голям скок — далече!' },
   ...GIFTS.flatMap((g) => (['up', 'down'] as Vertical[]).map((v) => ({ id: `maze.door.${g}.${v}`, text: `Сложи ${GIFT_NAME[g]} ${VERT_WORD[v]}.` }))),
   { id: 'maze.first', text: 'Първо.' },
   { id: 'maze.then', text: 'После.' },
@@ -161,8 +164,6 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.hint.outside', text: 'Вън е на тревата, извън оградката.' },
   { id: 'maze.hint.roof', text: 'Горе — високо, на покрива.' },
   { id: 'maze.hint.grass', text: 'Долу — ниско, на тревата.' },
-  { id: 'maze.hint.near', text: 'Близкото камъче е до зайчето.' },
-  { id: 'maze.hint.far', text: 'Далечното камъче е далеч от зайчето.' },
   { id: 'maze.hint.frog-behind', text: 'Зад камъчето — отзад, едва се вижда.' },
   { id: 'maze.hint.frog-front', text: 'Пред камъчето — отпред, вижда се цялото.' },
   { id: 'maze.hint.top', text: 'Горе е над вратата, високо.' },
@@ -176,8 +177,6 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.hint2.outside', text: 'Ето ги пиленцата вън.' },
   { id: 'maze.hint2.roof', text: 'Ето го — горе, на покрива.' },
   { id: 'maze.hint2.grass', text: 'Ето го — долу, на тревата.' },
-  { id: 'maze.hint2.near', text: 'Ето близкото камъче.' },
-  { id: 'maze.hint2.far', text: 'Ето далечното камъче.' },
   { id: 'maze.hint2.frog-behind', text: 'Ето го — зад камъчето.' },
   { id: 'maze.hint2.frog-front', text: 'Ето го — пред камъчето.' },
   { id: 'maze.hint2.top', text: 'Ето горното място.' },
@@ -191,11 +190,11 @@ export const MAZE_PHRASES: { id: string; text: string }[] = [
   { id: 'maze.warm.behind', text: 'Сега ги скрий отзад, зад гърба!' },
   { id: 'maze.demo.hide', text: 'Виж ябълките! Една е пред гъбката, една е зад гъбката, а една е на гъбката.' },
   { id: 'maze.demo.chicks', text: 'Виж! Това пиленце е вън от оградката, а това е вътре.' },
-  { id: 'maze.demo.stones', text: 'Виж жабчето! Листенцето до него е близо. Листенцето в другия край е далече.' },
+  { id: 'maze.demo.stones', text: 'Виж камъчетата! Това жабче е пред камъчето, а това е зад камъчето.' },
   { id: 'maze.demo.door', text: 'Виж дървото! Птичето е горе, а гъбката е долу.' },
   { id: 'maze.demo.go', text: 'Да опитаме!' },
-  // меко насочване, ако детето се колебае (без да издава отговора)
-  { id: 'maze.nudge', text: 'Докосни едно от светещите места.' },
+  // ако детето се колебае: указанието се повтаря (нищо не светва)
+  { id: 'maze.listen', text: 'Слушай още веднъж.' },
   { id: 'maze.praise.1', text: 'Браво!' },
   { id: 'maze.praise.2', text: 'Точно така!' },
   { id: 'maze.praise.3', text: 'Зайчето е много доволно!' },
@@ -243,8 +242,8 @@ export function stepPhrases(step: Step): string[] {
       return ['maze.chicks.out']
     case 'chicks-up':
       return [`maze.chicks.${step.target}`]
-    case 'stone':
-      return [step.target === 'near' ? 'maze.stone.near' : 'maze.stone.far']
+    case 'leap':
+      return ['maze.leap']
     case 'frog':
       return [`maze.frog.${step.target}`]
     case 'door':
@@ -285,6 +284,8 @@ export interface MazeState {
   phase: 'play' | 'success' | 'mission' | 'done'
   /** Пиленцата, които са вътре в оградката. */
   inside: ChickId[]
+  /** Свободният скок: кое камъче е избрало детето (близкото или далечното). */
+  choice?: 'near' | 'far' | null
   /** Колко части от двустъпковото указание са изпълнени. */
   part: number
   /** Неуспешни опити в текущата стъпка (за отчета). */
@@ -347,8 +348,9 @@ function hintBase(step: Step, part: number, tapped: string): { target: string; p
       return { target: 'outside', phrase: CHICKS.includes(tapped as ChickId) && !step.out.includes(tapped as ChickId) ? 'maze.hint.inside' : 'maze.hint.outside' }
     case 'chicks-up':
       return { target: step.target, phrase: step.target === 'up' ? 'maze.hint.roof' : 'maze.hint.grass' }
-    case 'stone':
-      return { target: step.target, phrase: `maze.hint.${step.target}` }
+    case 'leap':
+      // и двата избора са верни — подсказка не се стига
+      return { target: tapped, phrase: 'maze.retry' }
     case 'frog':
       return { target: step.target, phrase: `maze.hint.frog-${step.target}` }
     case 'door': {
@@ -394,10 +396,14 @@ export function mazeReducer(s: MazeState, a: MazeAction): MazeState {
         return { ...s, wrong: s.wrong + 1, tries, hint: a.hintsOn ? hintFor(step, s.part, a.target, tries) : null }
       }
       switch (step.kind) {
+        case 'leap': {
+          // свободен скок: и двете камъчета са верни; не се записва в дневника и не се брои в отчета
+          if (a.target !== 'near' && a.target !== 'far') return s
+          return { ...s, choice: a.target, phase: 'success', hint: null }
+        }
         case 'fork':
         case 'hide':
         case 'chicks-up':
-        case 'stone':
         case 'frog':
           return a.target === step.target ? finishStep(s, a.hintsOn) : miss()
         case 'chicks-out': {
@@ -420,11 +426,11 @@ export function mazeReducer(s: MazeState, a: MazeAction): MazeState {
       if (s.phase === 'success') {
         const lastStep = s.i === s.missions[s.m].steps.length - 1
         if (lastStep) return { ...s, phase: 'mission', stars: s.stars + 1 }
-        return { ...s, i: s.i + 1, phase: 'play', part: 0, wrong: 0, tries: 0, hint: null, inside: [] }
+        return { ...s, i: s.i + 1, phase: 'play', part: 0, wrong: 0, tries: 0, hint: null, inside: [], choice: null }
       }
       if (s.phase === 'mission') {
         if (s.m === s.missions.length - 1) return { ...s, phase: 'done' }
-        return { ...s, m: s.m + 1, i: 0, phase: 'play', part: 0, wrong: 0, tries: 0, hint: null, inside: [] }
+        return { ...s, m: s.m + 1, i: 0, phase: 'play', part: 0, wrong: 0, tries: 0, hint: null, inside: [], choice: null }
       }
       return s
     }
@@ -447,8 +453,8 @@ function validStep(st: Step): boolean {
       return Array.isArray(st.out) && st.out.length === 2 && st.out.every((c) => CHICKS.includes(c))
     case 'chicks-up':
       return VERTS.includes(st.target) && SIDES.includes(st.side)
-    case 'stone':
-      return (st.target === 'near' || st.target === 'far') && SIDES.includes(st.side)
+    case 'leap':
+      return SIDES.includes(st.side)
     case 'frog':
       return (st.target === 'front' || st.target === 'behind') && SIDES.includes(st.side)
     case 'door':
@@ -469,8 +475,10 @@ export function restoreGame(raw: unknown): MazeState | null {
   const ids: MissionId[] = ['fork', 'hide', 'chicks', 'stones', 'door']
   if (!Array.isArray(s.missions) || s.missions.length !== ids.length) return null
   if (!s.missions.every((m, k) => m && m.id === ids[k] && Array.isArray(m.steps) && m.steps.length > 0)) return null
-  // запис от по-стара версия на задачите (например „в / под“ или само камъчета) — започва ново приключение
+  // запис от по-стара версия на задачите (например „в / под“ или „близо / далече“ с оценяване) — започва ново приключение
   if (!s.missions.every((m) => m.steps.every(validStep))) return null
+  const st4 = s.missions[3].steps
+  if (st4.length !== 4 || !st4.slice(0, 3).every((x) => x.kind === 'frog') || st4[3].kind !== 'leap') return null
   const int = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi
   if (!int(s.m, 0, ids.length - 1) || !int(s.i, 0, s.missions[s.m!].steps.length - 1)) return null
   if (!int(s.stars, 0, ids.length) || !int(s.firstTry, 0, 99) || !int(s.hinted, 0, 99)) return null
@@ -483,7 +491,8 @@ export function restoreGame(raw: unknown): MazeState | null {
   const log = Array.isArray(s.log) ? s.log.filter((e) => e && int(e.m, 0, 4) && int(e.i, 0, 9) && int(e.part, 0, 1) && int(e.wrong, 0, 99) && int(e.help, 0, 2)) : []
   // при продължаване двустъпковото указание започва отначало: записите от недовършената стъпка отпадат
   const kept = s.phase === 'play' ? log.filter((e) => !(e.m === s.m && e.i === s.i)) : log
-  return { ...(s as MazeState), inside, wrong, tries: 0, hint: null, log: kept, part: s.phase === 'play' ? 0 : (s.part ?? 0) }
+  const choice = s.choice === 'near' || s.choice === 'far' ? s.choice : null
+  return { ...(s as MazeState), inside, choice, wrong, tries: 0, hint: null, log: kept, part: s.phase === 'play' ? 0 : (s.part ?? 0) }
 }
 
 // ───────────── разположение в мисия 4 (в проектното поле 1000×700) ─────────────
@@ -498,12 +507,12 @@ type Pt = { x: number; y: number }
 const clampX = (x: number) => Math.max(X_MIN, Math.min(X_MAX, x))
 
 export type CrossStep =
-  | { kind: 'stone'; bunny: Pt; near: Pt; far: Pt; after: Pt }
+  | { kind: 'leap'; bunny: Pt; near: Pt; far: Pt }
   | { kind: 'frog'; bunny: Pt; stones: Record<Side, Pt>; /** при кое камъче жабчето е отзад */ behind: Side; after: Pt }
 
 /**
  * Пресичането на поточето: всяка стъпка премества зайчето с един ред напред.
- * Близо / далече — две камъчета в следващия ред: близкото е на 100 встрани, далечното — до другия край
+ * Свободният скок (близо / далече) — две камъчета в последния ред: близкото е на 100 встрани, далечното — до другия край
  * (поне 1,6 пъти по-далече и достатъчно встрани, за да не се застъпват зоните и на вертикален телефон).
  * Жабчетата — две камъчета (ляво и дясно), при всяко жабче: едното пред камъчето, другото зад него;
  * зайчето скача на камъчето на жабчето, което детето е показало.
@@ -520,7 +529,7 @@ export function stonesLayout(steps: Step[]): CrossStep[] {
       bx = after.x
       return { kind: 'frog' as const, bunny, stones, behind: st.side, after }
     }
-    const sd = st.kind === 'stone' ? st.side : 'right'
+    const sd = st.kind === 'leap' ? st.side : 'right'
     // далечното — към по-далечния край (в средата — според стъпката); близкото — на 100 към другата страна
     const farX = Math.abs(X_MAX - bx) === Math.abs(bx - X_MIN) ? (sd === 'left' ? X_MIN : X_MAX) : Math.abs(X_MAX - bx) > Math.abs(bx - X_MIN) ? X_MAX : X_MIN
     const dir = Math.sign(farX - bx)
@@ -528,9 +537,9 @@ export function stonesLayout(steps: Step[]): CrossStep[] {
     if (Math.abs(nearX - bx) < 90) nearX = clampX(bx + dir * 100)
     const near = { x: nearX, y }
     const far = { x: farX, y }
-    const after = st.kind === 'stone' && st.target === 'far' ? far : near
-    bx = after.x
-    return { kind: 'stone' as const, bunny, near, far, after }
+    // свободният скок е последен — накъде скача зайчето, решава детето (вж. choice)
+    bx = near.x
+    return { kind: 'leap' as const, bunny, near, far }
   })
 }
 

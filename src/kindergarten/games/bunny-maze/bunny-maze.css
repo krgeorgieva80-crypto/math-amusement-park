@@ -203,15 +203,6 @@
   right: 6px;
 }
 
-/* ───── меко насочване: всички възможни места светват еднакво (не издава отговора) ───── */
-.kg-maze__scene.is-nudge .mz-zone[aria-disabled='false'] .mz-hit {
-  fill: rgba(255, 255, 255, 0.28);
-  stroke: #ffffff;
-  stroke-width: max(6px, calc(3px / var(--kg-s)));
-  stroke-dasharray: 16 12;
-  animation: mz-breathe 1.6s ease-in-out infinite;
-}
-
 /* ───── пример преди мисията ───── */
 .kg-maze__demo {
   position: absolute;
@@ -699,18 +690,6 @@
 }
 
 /* ───── анимации ───── */
-@keyframes mz-breathe {
-  0%,
-  100% {
-    stroke-opacity: 0.35;
-    fill-opacity: 0.1;
-  }
-  50% {
-    stroke-opacity: 1;
-    fill-opacity: 0.4;
-  }
-}
-
 @keyframes mz-pulse {
   0%,
   100% {

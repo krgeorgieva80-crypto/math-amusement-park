@@ -21,6 +21,8 @@ interface KgContextValue {
   /** Няколко фрази една след друга (един канал). */
   sayAll: (ids: string[]) => boolean
   hasVoice: (id: string) => boolean
+  /** Има ли запис на фразата (независимо дали гласът е включен) — за проверката на озвучаването в учителския панел. */
+  isRecorded: (id: string) => boolean
   speaking: string | null
   recordedPhrases: number
 }
@@ -85,6 +87,7 @@ export function KgProvider({ children }: { children: ReactNode }) {
       say: (id) => voice.say(id),
       sayAll: (ids) => voice.sayAll(ids),
       hasVoice: (id) => settings.voiceOn && recorded > 0 && voice.has(id),
+      isRecorded: (id) => recorded > 0 && voice.has(id),
       speaking,
       recordedPhrases: recorded,
     }),

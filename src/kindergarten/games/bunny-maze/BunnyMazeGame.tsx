@@ -65,6 +65,7 @@ import {
   stepText,
   stonesLayout,
   totalSteps,
+  assessedSteps,
   type ChickId,
   type Landmark,
   type Gift,
@@ -108,14 +109,14 @@ function emphasize(step: Step, text: string): ReactNode {
   const re =
     step.kind === 'fork'
       ? /(горната|долната)/
-      : step.kind === 'hide'
-        ? /( в | на | под )/
+      : step.kind === 'hide' || step.kind === 'frog'
+        ? /( пред | зад | на )/
         : step.kind === 'chicks-out'
           ? /(вътре|вън)/
-          : step.kind === 'stone'
-            ? /(близо|далече)/
+          : step.kind === 'leap'
+            ? /(Близкото|далечното)/
             : /(горе|долу)/
-  const cls = (w: string) => (/гор|на$|^на|вътре|близо/.test(w.trim()) ? 'is-a' : /^в$/.test(w.trim()) ? 'is-c' : 'is-b')
+  const cls = (w: string) => (/гор|^пред$|^на$|вътре|близк/i.test(w.trim()) ? 'is-a' : 'is-b')
   return text.split(re).map((part, i) =>
     i % 2 ? (
       <b key={i} className={`mz-kw ${cls(part)}`}>
@@ -127,7 +128,7 @@ function emphasize(step: Step, text: string): ReactNode {
   )
 }
 
-/** Колко секунди без действие, преди възможните места да светнат меко (не е таймер на задачата). */
+/** Колко секунди без действие, преди указанието да се повтори (нищо не светва; не е таймер на задачата). */
 const NUDGE_AFTER_MS = 9000
 
 function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: () => void; onMap: () => void; onRestart: () => void }) {
@@ -227,12 +228,12 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
     if (journey) say(`maze.journey.${journey.kind}`)
   }, [journey?.kind, journey?.to]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // меко насочване: ако детето се колебае, всички възможни места светват (без да издават отговора)
+  // ако детето се колебае: указанието се повтаря с глас (и в балончето); нищо не светва и не издава отговора
   useEffect(() => {
     if (s.phase !== 'play' || demo || journey) return
     const t = setTimeout(() => {
       setNudgedKey(nudgeKey)
-      say('maze.nudge')
+      sayAll(['maze.listen', ...stepPhrasesFrom(step, s.part)])
     }, NUDGE_AFTER_MS)
     return () => clearTimeout(t)
   }, [nudgeKey, s.phase, demo, !journey]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -277,14 +278,30 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
     setMessage(null)
     setShake(null)
     if (next.phase === 'success') {
-      const p = PRAISE[(s.m + s.i + s.wrong) % PRAISE.length]
+      // свободният скок не се хвали като „верен отговор“ — гласът назовава избора („Голям скок — далече!“)
+      const p = step.kind === 'leap' ? `maze.leap.${next.choice}` : PRAISE[(s.m + s.i + s.wrong) % PRAISE.length]
       setPraise(p)
       play('success')
-      say(groupMode ? 'maze.next.child' : p)
+      sayAll(groupMode ? [p, 'maze.next.child'] : [p])
     } else {
       play('drop')
       if (step.kind === 'door' && next.part > s.part) sayAll(['maze.select.next', ...stepPhrasesFrom(step, next.part)])
     }
+  }
+  // „Чуй отново“: каквото е на екрана в момента — пример, указание (от текущата част), похвала, звездичка или пътечката
+  const replayIds: string[] = journey
+    ? [`maze.journey.${journey.kind}`]
+    : demo
+      ? demoIds
+      : s.phase === 'mission'
+        ? [`maze.done.${mission.id}`, groupMode ? 'maze.star.group' : 'maze.star']
+        : s.phase === 'success'
+          ? groupMode ? [praise, 'maze.next.child'] : [praise]
+          : stepPhrasesFrom(step, s.part)
+  const replay = () => {
+    sayAll(replayIds)
+    // без запис: указанието се показва отново в балончето
+    if (s.phase === 'play' && !demo && !journey && !message) setNudgedKey(nudgeKey)
   }
   const startMission = () => {
     play('click')
@@ -293,7 +310,8 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
 
   if (s.phase === 'done') {
     const steps = totalSteps(s.missions)
-    const summary = playSummary({ done: `${s.stars} от ${s.missions.length} мисии (${steps} стъпки)`, total: steps, unit: 'стъпки', firstTry: s.firstTry, hinted: s.hinted, hintsOn: settings.hintsOn })
+    // свободният скок няма верен отговор — не влиза в „от първия опит“
+    const summary = playSummary({ done: `${s.stars} от ${s.missions.length} мисии (${steps} стъпки)`, total: assessedSteps(s.missions), unit: 'стъпки', firstTry: s.firstTry, hinted: s.hinted, hintsOn: settings.hintsOn })
     return <Finale seed={seed} motion={motion} groupMode={groupMode} onRestart={() => (play('click'), onRestart())} onExit={onExit} onMap={onMap} w={w} h={h} portrait={portrait} summary={summary} />
   }
 
@@ -319,7 +337,7 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
       : message
         ? { text: message, mood: 'encourage', kind: 'hint' }
         : nudge
-          ? { text: mazeText('maze.nudge'), mood: 'encourage', kind: 'nudge' }
+          ? { text: `${mazeText('maze.listen')} ${stepPhrasesFrom(step, s.part).map(mazeText).join(' ')}`, mood: 'encourage', kind: 'nudge' }
           : step.kind === 'door' && step.seq.length === 2 && s.part === 1 && s.phase === 'play'
             ? { text: mazeText('maze.select.next'), mood: 'encourage', kind: 'next' }
             : null
@@ -396,14 +414,14 @@ function MazeRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
         onBack={onExit}
         backLabel="Към атракцията"
         center={portrait ? stars : bar}
-        extra={hasVoice(stepPhrases(step)[0]) ? <GameButton color="turquoise" size="md" icon="sound" onClick={() => sayAll(demo ? demoIds : stepPhrasesFrom(step, s.part))} aria-label="Чуй отново" title="Чуй отново" silent className="kg-replay" /> : null}
+        extra={<GameButton color="turquoise" size="md" icon="sound" onClick={replay} aria-label="Чуй отново" title="Чуй отново" silent className="kg-replay" data-voice={hasVoice(replayIds[0]) ? '1' : '0'} />}
       />
       {portrait && <div className="kg-maze__strip">{bar}</div>}
 
       <div className="kg-maze__region" ref={region}>
         {box.w > 0 && box.h > 0 && (
           <svg
-            className={`kg-maze__scene ${nudge && !demo ? 'is-nudge' : ''} ${journey ? (reveal ? 'is-reveal' : 'is-hidden') : ''}`}
+            className={`kg-maze__scene ${journey ? (reveal ? 'is-reveal' : 'is-hidden') : ''}`}
             style={reveal ? ({ '--rx': `${reveal.x * 100}%`, '--ry': `${reveal.y * 100}%` } as CSSProperties) : undefined}
             viewBox={`0 0 ${box.w} ${box.h}`} width={box.w} height={box.h} role="group" aria-label={MISSION_TITLE[mission.id]}>
             <MazeDefs />
@@ -1012,7 +1030,8 @@ function StonesScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { 
   const L = lay[s.i]
   const done = s.phase !== 'play'
   const bunny = map(L.bunny)
-  const after = map(L.after)
+  // свободен скок: зайчето отива на камъчето, което детето е избрало
+  const after = map(L.kind === 'leap' ? (s.choice === 'far' ? L.far : L.near) : L.after)
   const pos = done ? after : bunny
   // докато детето избира, зайчето гледа към средата — не към верния отговор
   const flip = done ? after.x < bunny.x : bunny.x > (L0.P ? 300 : 500)
@@ -1029,13 +1048,14 @@ function StonesScene({ s, step, hint, shake, tap, motion, box }: SceneProps & { 
     </Zone>
   )
   let choices: ReactNode
-  if (L.kind === 'stone') {
+  if (L.kind === 'leap') {
+    // и двете камъчета са верни: не светват и не се подсказват
     const near = map(L.near)
     const far = map(L.far)
     choices = (
       <>
-        {zoneFor('near', 'Близкото камъче', near, stoneAt(near, hint === 'near'))}
-        {zoneFor('far', 'Далечното камъче', far, stoneAt(far, hint === 'far'))}
+        {zoneFor('near', 'Близкото камъче', near, stoneAt(near, false))}
+        {zoneFor('far', 'Далечното камъче', far, stoneAt(far, false))}
       </>
     )
   } else {

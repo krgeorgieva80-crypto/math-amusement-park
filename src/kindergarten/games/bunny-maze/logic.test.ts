@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHICKS, MAZE_PHRASES, MISSIONS, PLACES, chicksInside, currentStep, makeAdventure, mazeReducer, mazeText, newGame, restoreGame, seeded, stepPhrases, stepText, stonesLayout, totalSteps, type MazeState, type Step } from './logic'
+import { CHICKS, MAZE_PHRASES, MISSIONS, PLACES, chicksInside, currentStep, makeAdventure, mazeReducer, mazeText, newGame, restoreGame, seeded, stepPhrases, stepText, stonesLayout, totalSteps, assessedSteps, type MazeState, type Step } from './logic'
 
 const H = true
 const tap = (s: MazeState, target: string, hintsOn = H) => mazeReducer(s, { type: 'tap', target, hintsOn })
@@ -12,9 +12,10 @@ function correct(s: MazeState): string {
     case 'fork':
     case 'hide':
     case 'chicks-up':
-    case 'stone':
     case 'frog':
       return st.target
+    case 'leap':
+      return 'far'
     case 'chicks-out':
       return st.out[0]
     case 'door':
@@ -32,8 +33,8 @@ function wrongFor(s: MazeState): string {
       return CHICKS.find((c) => !st.out.includes(c))!
     case 'chicks-up':
       return st.target === 'up' ? 'down' : 'up'
-    case 'stone':
-      return st.target === 'near' ? 'far' : 'near'
+    case 'leap':
+      return 'near' // свободният скок няма грешен отговор
     case 'frog':
       return st.target === 'front' ? 'behind' : 'front'
     case 'door':
@@ -46,7 +47,7 @@ function playAll(seed: number, wrongFirst = false): MazeState {
   let s = newGame(makeAdventure(seeded(seed)))
   for (let guard = 0; guard < 200 && s.phase !== 'done'; guard++) {
     if (s.phase === 'play') {
-      if (wrongFirst && s.wrong === 0) s = tap(s, wrongFor(s))
+      if (wrongFirst && s.wrong === 0 && currentStep(s).kind !== 'leap') s = tap(s, wrongFor(s))
       s = tap(s, correct(s))
     } else s = next(s)
   }
@@ -73,16 +74,16 @@ describe('„Приказният лабиринт“ — приключение
       expect(new Set(hs.map((x) => x.peek)).size).toBe(1)
       // 3: прибиране и разпознаване
       expect(chicks.steps.map((x) => x.kind)).toEqual(['chicks-out', 'chicks-up'])
-      // 4: четири скока — близо / далече и жабчетата пред / зад се редуват, всяка двойка по веднъж
-      expect(stones.steps.map((x) => x.kind)).toEqual(['stone', 'frog', 'stone', 'frog'])
-      const t4 = stones.steps.map((x) => (x as { target: string }).target)
-      expect(new Set([t4[0], t4[2]])).toEqual(new Set(['near', 'far']))
-      expect(new Set([t4[1], t4[3]])).toEqual(new Set(['front', 'behind']))
+      // 4: три скока при жабчетата (пред и зад поне по веднъж), накрая свободният скок — без редуване на понятията
+      expect(stones.steps.map((x) => x.kind)).toEqual(['frog', 'frog', 'frog', 'leap'])
+      const t4 = stones.steps.slice(0, 3).map((x) => (x as { target: string }).target)
+      expect(new Set(t4)).toEqual(new Set(['front', 'behind']))
       // 5: една, една, после двустъпково указание; посоките са независими
       const ds = door.steps as Extract<Step, { kind: 'door' }>[]
       expect(ds.map((d) => d.seq.length)).toEqual([1, 1, 2])
       expect(new Set(ds.flatMap((d) => d.seq.map((g) => g.item))).size).toBe(4)
       expect(totalSteps(ms)).toBe(15)
+      expect(assessedSteps(ms)).toBe(14)
     }
   })
 
@@ -90,8 +91,26 @@ describe('„Приказният лабиринт“ — приключение
     const s = playAll(7)
     expect(s.phase).toBe('done')
     expect(s.stars).toBe(5)
-    expect(s.firstTry).toBe(15)
+    // свободният скок не се брои: 14 стъпки с верен отговор
+    expect(s.firstTry).toBe(14)
     expect(s.hinted).toBe(0)
+  })
+
+  it('свободният скок: и двете камъчета са верни; не се оценява и не се записва в дневника', () => {
+    for (const pick of ['near', 'far'] as const) {
+      let s = newGame(makeAdventure(seeded(9)))
+      while (currentStep(s).kind !== 'leap') s = s.phase === 'play' ? tap(s, correct(s)) : next(s)
+      const before = { firstTry: s.firstTry, hinted: s.hinted, log: s.log.length }
+      expect(stepPhrases(currentStep(s))).toEqual(['maze.leap'])
+      expect(tap(s, 'stone-x')).toBe(s) // нищо друго не е избор
+      s = tap(s, pick)
+      expect([s.phase, s.choice, s.wrong, s.hint]).toEqual(['success', pick, 0, null])
+      expect({ firstTry: s.firstTry, hinted: s.hinted, log: s.log.length }).toEqual(before)
+      expect(mazeText(`maze.leap.${pick}`).length).toBeGreaterThan(5)
+      s = next(s)
+      expect(s.phase).toBe('mission')
+      expect(s.stars).toBe(4)
+    }
   })
 
   it('грешен избор: без наказание — стъпката продължава, показва се подсказка и се отчита', () => {
@@ -99,7 +118,7 @@ describe('„Приказният лабиринт“ — приключение
     expect(s.phase).toBe('done')
     expect(s.stars).toBe(5)
     expect(s.firstTry).toBe(0)
-    expect(s.hinted).toBe(15)
+    expect(s.hinted).toBe(14)
   })
 
   it('подсказката сочи вярната цел и е с подходяща фраза', () => {
@@ -231,7 +250,7 @@ describe('„Приказният лабиринт“ — приключение
     for (const p of MAZE_PHRASES) if (p.id.startsWith('maze.hint.')) expect(p.text.length).toBeGreaterThan(8)
   })
 
-  it('поточето: четири последователни скока; близкото и далечното ясно се различават; верният отговор е разпределен случайно', () => {
+  it('поточето: четири последователни скока; при свободния скок близкото и далечното ясно се различават; жабчето отзад е разпределено случайно', () => {
     const d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
     const sides = { behindLeft: 0, behindRight: 0, farLeft: 0, farRight: 0 }
     for (let seed = 1; seed < 400; seed++) {
@@ -239,12 +258,18 @@ describe('„Приказният лабиринт“ — приключение
       const lay = stonesLayout(steps)
       expect(lay).toHaveLength(4)
       lay.forEach((l, j) => {
-        expect(l.after.y).toBeLessThan(l.bunny.y) // всеки скок е напред, ред по ред
-        if (j > 0) expect(l.bunny).toEqual(lay[j - 1].after)
-        if (l.kind === 'stone') {
+        // всеки скок е напред, ред по ред
+        for (const a of l.kind === 'leap' ? [l.near, l.far] : [l.after]) expect(a.y).toBeLessThan(l.bunny.y)
+        if (j > 0) {
+          const prev = lay[j - 1]
+          expect(prev.kind).toBe('frog')
+          if (prev.kind === 'frog') expect(l.bunny).toEqual(prev.after)
+        }
+        if (l.kind === 'leap') {
+          expect(j).toBe(3)
           expect(d(l.far, l.bunny)).toBeGreaterThan(1.6 * d(l.near, l.bunny))
           expect(Math.abs(l.near.x - l.far.x)).toBeGreaterThanOrEqual(440) // зоните не се застъпват (и на вертикален телефон)
-          if ((steps[j] as { target: string }).target === 'far') sides[l.far.x < l.bunny.x ? 'farLeft' : 'farRight']++
+          sides[l.far.x < l.bunny.x ? 'farLeft' : 'farRight']++
         } else {
           expect(Math.abs(l.stones.left.x - l.stones.right.x)).toBeGreaterThanOrEqual(440)
           sides[l.behind === 'left' ? 'behindLeft' : 'behindRight']++
@@ -320,5 +345,16 @@ describe('„Приказният лабиринт“ — приключение
     const old = JSON.parse(JSON.stringify(atReward))
     old.missions[1].steps[0] = { kind: 'hide', item: 'key', target: 'in' }
     expect(restoreGame(old)).toBeNull()
+    // запис отпреди промяната на мисия 4 („близо / далече“ с оценяване, редувано с жабчетата) — също ново приключение
+    const old4 = JSON.parse(JSON.stringify(atReward))
+    old4.missions[3].steps = [
+      { kind: 'stone', target: 'near', side: 'left' },
+      { kind: 'frog', target: 'front', side: 'left' },
+      { kind: 'stone', target: 'far', side: 'right' },
+      { kind: 'frog', target: 'behind', side: 'right' },
+    ]
+    expect(restoreGame(old4)).toBeNull()
+    // изборът при свободния скок се пази само като „близо“ / „далече“
+    expect(restoreGame({ ...atReward, choice: 'x' })!.choice).toBeNull()
   })
 })

@@ -30,7 +30,9 @@ describe('методически карти', () => {
   it('лабиринтът: официално име и понятията, които играта реално упражнява', () => {
     const maze = ACTIVITIES.find((a) => a.id === 'bunny-maze')!
     expect(maze.title).toBe('Приказният лабиринт')
-    expect(maze.targetOutcome).toContain('пред, зад или на')
+    expect(maze.targetOutcome).toContain('пред или зад')
+    // „близо – далече“ е само игрови избор, без оценяване
+    expect(maze.targetOutcome).toMatch(/„близо“ и „далече“ — само като свободен избор/)
     expect(maze.targetOutcome).not.toMatch(/в, на или под/)
   })
 })

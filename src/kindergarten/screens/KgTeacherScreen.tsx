@@ -8,6 +8,7 @@ import { methodCardFor } from '../curriculum/methodCards'
 import { CORES, coreById, groupById } from '../curriculum/structure'
 import type { CoreId } from '../curriculum/types'
 import { savedMaze, storeSaved } from '../games/bunny-maze/progress'
+import { MAZE_PHRASES } from '../games/bunny-maze/logic'
 import { allPhrases } from '../core/phrases'
 import { useKg } from '../KgContext'
 import { KgMethodCard } from './KgMethodCard'
@@ -36,6 +37,14 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
   )
 }
 
+/**
+ * Игри, които се смятат за готови за самостоятелна игра само с пълно и проверено озвучаване
+ * (децата на 3–4 г. не четат): всички фрази на играта трябва да имат запис.
+ */
+const VOICE_REQUIRED: Record<string, string[]> = {
+  'bunny-maze': MAZE_PHRASES.map((p) => p.id),
+}
+
 /** Игри, които пазят незавършения ход (за „Продължи“ / „Започни отначало“). */
 const RESUMABLE: Record<string, { peek: (group: number | null) => { mission: number } | null; clear: () => void; unit: string; of: number }> = {
   'bunny-maze': { peek: savedMaze, clear: () => storeSaved(null), unit: 'мисия', of: 5 },
@@ -44,7 +53,7 @@ const RESUMABLE: Record<string, { peek: (group: number | null) => { mission: num
 /** Учителски панел за приказния парк — отделен от училищния. Групата се избира при влизане; тук само се вижда и сменя. */
 export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => void; onPlay: (activityId: string) => void; onGroup: () => void }) {
   const { width: w, height: h } = useStage()
-  const { group, settings, updateSettings, oldResults, clearOldResults, recordedPhrases } = useKg()
+  const { group, settings, updateSettings, oldResults, clearOldResults, recordedPhrases, isRecorded } = useKg()
   const [core, setCore] = useState<CoreId>(settings.lesson?.core ?? 'quantity')
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [methodOpen, setMethodOpen] = useState(false)
@@ -58,6 +67,8 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
   const unfinished = resumable?.peek(group)
   const method = activity && ready ? methodCardFor(activity.id) : undefined
   const phrases = allPhrases().length
+  const voiceIds = activity ? VOICE_REQUIRED[activity.id] : undefined
+  const voiceDone = voiceIds ? voiceIds.filter(isRecorded).length : 0
 
   return (
     <div className="screen kg-screen kg-teacher">
@@ -103,6 +114,14 @@ export function KgTeacherScreen({ onBack, onPlay, onGroup }: { onBack: () => voi
                     options={Array.from({ length: activity.taskCount.max - activity.taskCount.min + 1 }, (_, i) => activity.taskCount.min + i).map((n) => ({ value: n, label: String(n) }))}
                     onChange={(n) => updateSettings({ taskCounts: { ...settings.taskCounts, [activity.id]: n } })}
                   />
+                  {voiceIds && (
+                    <p className="teacher-note" data-voice-ready={voiceDone === voiceIds.length ? '1' : '0'}>
+                      Озвучаване на играта: записани {voiceDone} от {voiceIds.length} фрази.{' '}
+                      {voiceDone === voiceIds.length
+                        ? 'Преди самостоятелна игра прослушайте записите.'
+                        : 'Докато не е озвучена изцяло, играйте заедно с децата: учителят чете указанията на глас.'}
+                    </p>
+                  )}
                   {unfinished && (
                     <p className="teacher-note" data-unfinished>
                       Има незавършена игра ({resumable!.unit} {unfinished.mission} от {resumable!.of}). Децата могат да продължат оттам или да започнат отначало.
