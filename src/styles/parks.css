@@ -21,6 +21,25 @@
   height: 100%;
 }
 
+/* над рисуваната поляна: лека мъгла зад заглавието, за да остане четливо върху дърветата и дъгата */
+.park-chooser__veil {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 240px;
+  background: linear-gradient(180deg, rgba(255, 250, 242, 0.5), rgba(255, 250, 242, 0.28) 55%, rgba(255, 250, 242, 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.park-chooser .kg-scene--painted.is-loaded ~ .park-chooser__veil {
+  opacity: 1;
+}
+
+.park-chooser.is-portrait .park-chooser__veil {
+  height: 320px;
+}
+
 .park-chooser__top-right {
   position: absolute;
   z-index: 5;
@@ -162,15 +181,16 @@
 .park-chooser.is-portrait .park-chooser__cards {
   grid-template-columns: 1fr;
   grid-template-rows: 1fr 1fr;
-  top: 300px;
+  top: 340px; /* под двуредовото заглавие на тесен телефон, без да го застъпва */
   left: 40px;
   right: 40px;
   bottom: 50px;
-  gap: 44px;
+  gap: 34px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .park-card {
+  .park-card,
+  .park-chooser__veil {
     transition: none;
   }
 }

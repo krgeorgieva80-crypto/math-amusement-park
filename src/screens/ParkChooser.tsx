@@ -9,6 +9,7 @@ import { useStage } from '../core/Stage'
 import { Bear } from '../kindergarten/art/Bears'
 import { CarouselArt } from '../kindergarten/art/KgAttractions'
 import { ChooserScene } from '../kindergarten/art/KgScenery'
+import { PaintedMeadow } from '../kindergarten/art/PaintedMeadow'
 
 /** Начален екран: избор между приказния парк (детска градина) и увеселителния парк (начално училище). */
 export function ParkChooser({ onChoose }: { onChoose: (p: ParkId) => void }) {
@@ -20,7 +21,8 @@ export function ParkChooser({ onChoose }: { onChoose: (p: ParkId) => void }) {
   }
   return (
     <div className={`screen park-chooser ${portrait ? 'is-portrait' : ''}`} style={{ '--kg-s': scale } as CSSProperties}>
-      <ChooserScene w={w} h={h} />
+      <PaintedMeadow w={w} h={h} fallback={<ChooserScene w={w} h={h} />} />
+      <div className="park-chooser__veil" aria-hidden="true" />
       <div className="park-chooser__top-right">
         <SoundControl />
       </div>
