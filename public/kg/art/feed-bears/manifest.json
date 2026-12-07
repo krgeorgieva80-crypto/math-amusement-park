@@ -1,0 +1,42 @@
+{
+  "files": {
+    "basket-back": "basket-back.webp",
+    "basket-back-tile-l": "basket-back-tile-l.webp",
+    "basket-back-tile-r": "basket-back-tile-r.webp",
+    "basket-front": "basket-front.webp",
+    "basket-front-tile-l": "basket-front-tile-l.webp",
+    "basket-front-tile-r": "basket-front-tile-r.webp",
+    "bg-tall": "bg-tall.webp",
+    "bg-wide": "bg-wide.webp",
+    "plate-big": "plate-big.webp",
+    "plate-mid": "plate-mid.webp",
+    "plate-small": "plate-small.webp"
+  },
+  "slices": {
+    "plate-big": [
+      789,
+      256,
+      125,
+      128
+    ],
+    "plate-mid": [
+      755,
+      256,
+      135,
+      145
+    ],
+    "plate-small": [
+      772,
+      256,
+      127,
+      123
+    ],
+    "basket": [
+      1306,
+      400,
+      204,
+      204,
+      226
+    ]
+  }
+}

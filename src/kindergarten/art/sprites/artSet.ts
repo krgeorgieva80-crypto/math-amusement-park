@@ -3,7 +3,8 @@
  * с резервна векторна графика, докато окончателните файлове не са готови.
  *
  * Всяка игра има своя папка public/kg/art/<игра>/ с manifest.json:
- *   { "files": { "<име на ресурс>": "<файл>.webp", ... } }
+ *   { "files": { "<име на ресурс>": "<файл>.webp", ... }, "slices": { "<име>": [числа], ... } }
+ * „slices“ (по избор) — геометрия за разширяване без деформация (краища, плочки), записана при обработката.
  * Ресурс, който липсва в манифеста, се показва с резервната (вградената SVG) рисунка.
  * Така изображенията се добавят постепенно, без промяна в кода.
  *
@@ -12,23 +13,28 @@
 
 export interface ArtManifest {
   files: Record<string, string>
+  slices?: Record<string, number[]>
 }
 
 export interface ArtSet {
   /** Адрес на изображението или null, ако няма файл (тогава се показва резервната рисунка). */
   url(name: string): string | null
   has(name: string): boolean
+  /** Геометрията за разширяване (от manifest.json → slices) или null. */
+  slice(name: string): readonly number[] | null
   readonly count: number
 }
 
-const EMPTY: ArtSet = { url: () => null, has: () => false, count: 0 }
+const EMPTY: ArtSet = { url: () => null, has: () => false, slice: () => null, count: 0 }
 
 export function makeArtSet(base: string, manifest: ArtManifest | null): ArtSet {
   const files = manifest?.files ?? {}
+  const slices = manifest?.slices ?? {}
   const dir = base.endsWith('/') ? base : base + '/'
   return {
     url: (name) => (files[name] ? dir + files[name] : null),
     has: (name) => Boolean(files[name]),
+    slice: (name) => (Array.isArray(slices[name]) && slices[name].every((n) => Number.isFinite(n) && n >= 0) ? slices[name] : null),
     count: Object.keys(files).length,
   }
 }

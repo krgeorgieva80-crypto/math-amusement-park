@@ -10,14 +10,16 @@ import { Confetti } from '../../../components/ui/Effects'
 import { GameButton } from '../../../components/ui/GameButton'
 import { Icon } from '../../../components/ui/Icon'
 import { useStage } from '../../../core/Stage'
-import { Bear, Plate, type BearMood } from '../../art/Bears'
-import { BasketBack, BasketFront, Fruit } from '../../art/Fruits'
+import { Bear, type BearMood } from '../../art/Bears'
+import { Fruit } from '../../art/Fruits'
 import { GladeScene } from '../../art/KgScenery'
+import { PaintedMeadow } from '../../art/PaintedMeadow'
 import { activityById } from '../../curriculum/activities'
 import { useKg } from '../../KgContext'
 import { KgTopBar } from '../../screens/KgTopBar'
 import { KgTeacherNote } from '../../screens/KgTeacherNote'
 import { playSummary } from '../../screens/playSummary'
+import { FeedBasketBack, FeedBasketFront, FeedPlate, usePaintedBasket } from './FeedArt'
 import { BEARS, BEAR_NAME, FIXED_PHRASES, feedReducer, instructionId, instructionText, makeTasks, newGame, type BearId, type FeedState, type Hint } from './logic'
 
 const ACTIVITY_ID = 'feed-bears'
@@ -33,6 +35,12 @@ interface Drag {
   x: number
   y: number
   moved: boolean
+}
+
+/** Фонът: рисуваната горска поляна (bg-wide / bg-tall); докато се зарежда или ако липсва — векторната. */
+function FeedScene({ w, h, portrait }: { w: number; h: number; portrait: boolean }) {
+  const vector = <GladeScene w={w} h={h} horizon={h * (portrait ? 0.3 : 0.42)} />
+  return <PaintedMeadow w={w} h={h} set="feed-bears" wide="bg-wide" tall="bg-tall" fallback={vector} />
 }
 
 export function FeedBearsGame({ onExit, onMap }: { onExit: () => void; onMap: () => void }) {
@@ -52,6 +60,7 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
   const [praise, setPraise] = useState(PRAISE[0])
   const [hover, setHover] = useState<BearId | null>(null)
   const saved = useRef(false)
+  const basketArt = usePaintedBasket()
   const t = s.tasks[s.index]
   const group1 = settings.workMode === 'group'
   const targets: BearId[] = t.kind === 'each' ? BEARS : [t.bear!]
@@ -162,7 +171,7 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
   if (s.phase === 'done') {
     return (
       <div className="screen kg-screen kg-feed is-done">
-        <GladeScene w={w} h={h} horizon={h * (portrait ? 0.3 : 0.42)} />
+        <FeedScene w={w} h={h} portrait={portrait} />
         <Confetti seed={seed + 11} />
         <KgTopBar onBack={onExit} backLabel="Към атракцията" extra={<KgTeacherNote summary={playSummary({ done: null, total: s.tasks.length, unit: s.tasks.length === 1 ? 'задача' : 'задачи', firstTry: s.firstTry, hinted: s.hinted, hintsOn: settings.hintsOn })} />} />
         <div className="kg-done">
@@ -204,7 +213,7 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
       data-plates={JSON.stringify(s.plates)}
       data-phase={s.phase}
     >
-      <GladeScene w={w} h={h} horizon={h * (portrait ? 0.3 : 0.42)} />
+      <FeedScene w={w} h={h} portrait={portrait} />
       <KgTopBar
         onBack={onExit}
         backLabel="Към атракцията"
@@ -281,7 +290,7 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
               <Bear id={b} mood={mood(b)} size={300} />
             </button>
             <div className="kg-plate-area">
-              <Plate id={b} className="kg-plate-area__plate" />
+              <FeedPlate id={b} className="kg-plate-area__plate" />
               <div className={`kg-plate-area__items ${shown(b) > 3 ? 'is-two-rows' : ''}`} style={{ '--per-row': perRow(b), '--n': Math.max(1, shown(b)) } as CSSProperties}>
                 {Array.from({ length: shown(b) }, (_, i) =>
                   i < s.plates[b] ? (
@@ -314,7 +323,7 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
 
       {/* кошничката */}
       <div className="kg-basket">
-        <BasketBack className="kg-basket__back" />
+        <FeedBasketBack painted={basketArt} className="kg-basket__back" />
         <div className="kg-basket__fruits">
           {Array.from({ length: s.basket }, (_, i) => (
             <button
@@ -340,7 +349,7 @@ function FeedRound({ seed, onExit, onMap, onRestart }: { seed: number; onExit: (
             </button>
           ))}
         </div>
-        <BasketFront className="kg-basket__front" />
+        <FeedBasketFront painted={basketArt} className="kg-basket__front" />
       </div>
 
       {/* плодът, който се влачи */}

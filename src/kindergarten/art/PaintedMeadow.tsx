@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { useArtSet } from './sprites/Sprite'
 
 /**
- * Рисуваната поляна на парка (`bg-park-tall` при вертикален екран, иначе `bg-park-wide`), запълва екрана.
+ * Рисуван фон на целия екран: вертикалният вариант при вертикален екран, иначе хоризонталният
+ * (по подразбиране — поляната на парка `bg-park-tall` / `bg-park-wide`).
  * - fallback — ако файлът липсва в набора или не се зареди;
  * - loading  — докато се зарежда (по подразбиране fallback);
  * - over     — рисува се върху заредената поляна (напр. пътеката на картата).
@@ -13,15 +14,21 @@ export function PaintedMeadow({
   fallback,
   loading = fallback,
   over,
+  set = 'park',
+  wide = 'bg-park-wide',
+  tall = 'bg-park-tall',
 }: {
   w: number
   h: number
+  set?: string
+  wide?: string
+  tall?: string
   fallback: ReactNode
   loading?: ReactNode
   over?: ReactNode
 }) {
-  const art = useArtSet('park')
-  const name = w < h ? 'bg-park-tall' : 'bg-park-wide'
+  const art = useArtSet(set)
+  const name = w < h ? tall : wide
   const url = art.url(name)
   const [loaded, setLoaded] = useState<Record<string, 'ok' | 'error'>>({})
   const state = url ? loaded[url] : undefined
