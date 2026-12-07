@@ -8,6 +8,8 @@
  * Полетата targetOutcome, pedagogicalGoal и successCriterion са ПРЕДЛОЖЕНИЯ на приложението,
  * а не нормативни очаквани резултати. Нормативният текст е в полето `normative` и е „За проверка“,
  * докато не бъде сверен дословно с Приложение № 2 към Наредба № 5.
+ * Сверени дословно (консолидиран текст, „Сиела“, 10.01.2025 г.; посл. изм. ДВ, бр. 46 от 2024 г.):
+ * ядро „Пространствени отношения“, първа и втора група.
  */
 import { attractionOfCore } from './structure'
 import type { ActivitySpec, AgeGroupId, CoreId, NormativeRef } from './types'
@@ -17,12 +19,19 @@ export const NORM_SOURCE = 'Наредба № 5 от 3 юни 2016 г. за п�
 /** Нормативният очакван резултат още не е сверен с официалния текст. */
 const PENDING: NormativeRef = { status: 'pending', text: null, source: NORM_SOURCE }
 
-type Draft = Omit<ActivitySpec, 'attraction' | 'normative' | 'status' | 'programLinks'> & Partial<Pick<ActivitySpec, 'status'>>
+/** Сверен дословно текст от Приложение № 2 (очаквани резултати за групата на играта). */
+const verified = (text: string): NormativeRef => ({
+  status: 'verified',
+  text,
+  source: `${NORM_SOURCE}; консолидиран текст („Сиела“, 10.01.2025 г.), посл. изм. ДВ, бр. 46 от 2024 г.`,
+})
+
+type Draft = Omit<ActivitySpec, 'attraction' | 'normative' | 'status' | 'programLinks'> & Partial<Pick<ActivitySpec, 'status' | 'normative'>>
 
 const act = (d: Draft): ActivitySpec => ({
   ...d,
   attraction: attractionOfCore(d.core).id,
-  normative: PENDING,
+  normative: d.normative ?? PENDING,
   status: d.status ?? 'planned',
   programLinks: [],
 })
@@ -154,6 +163,9 @@ export const ACTIVITIES: ActivitySpec[] = [
     visualSupport: ['highlight-target', 'demo-animation', 'picture-cards'],
     instructions: ['Да минем по горната пътечка!', 'Скрий жълъдчето зад гъбката.', 'Покажи пиленцето, което е горе.', 'Зайчето скача при жабчето, което е зад камъчето. Покажи го!', 'Първо сложи цветето долу. После сърчицето — горе.'],
     successCriterion: 'Детето завършва петте мисии; всяка стъпка е изпълнена по указанието (с подсказка, ако е нужна).',
+    // Наредбата иска мястото спрямо собственото местоположение на детето; играта упражнява същите думи в картина
+    // и спрямо предмет — подкрепя, но не покрива дословно (пряко — раздвижването и упражнението в стаята)
+    normative: verified('Определя мястото на предмет спрямо собственото си местоположение - горе, долу, отпред, отзад'),
     status: 'ready',
   }),
   act({
@@ -168,6 +180,9 @@ export const ACTIVITIES: ActivitySpec[] = [
     taskCount: { min: 4, max: 6, default: 5 },
     visualSupport: ['highlight-target'],
     instructions: ['Лисичето е далече от зайчето. Намери го.', 'Лисичето е близо до дървото. Къде е?'],
+    normative: verified(
+      'Определя мястото на предмет спрямо собственото си местоположение, като използва близо и далече; Ориентира се по основните посоки, като използва напред, назад, нагоре и надолу',
+    ),
     successCriterion: 'Избраният обект е на посоченото място.',
   }),
   act({

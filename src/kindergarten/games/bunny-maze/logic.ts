@@ -223,10 +223,13 @@ export const WARM_UP: Partial<Record<MissionId, string[]>> = {
   fork: ['maze.warm.up', 'maze.warm.down'],
   hide: ['maze.warm.front', 'maze.warm.behind'],
 }
-/** Фразите на картата преди мисията: въведение, подготовка (ако има) и пример (при мисия 1 подготовката заменя примера). */
+/**
+ * Фразите на картата преди мисията: въведение, подготовка (ако има), пример (при мисия 1 подготовката заменя примера)
+ * и поканата „Да опитаме!“ (надписът на бутона — озвучен).
+ */
 export function demoPhrases(m: number, id: MissionId): string[] {
   const warm = WARM_UP[id] ?? []
-  return [...(m === 0 ? ['maze.intro'] : []), `maze.intro.${id}`, ...warm, ...(id === 'fork' ? [] : [`maze.demo.${id}`])]
+  return [...(m === 0 ? ['maze.intro'] : []), `maze.intro.${id}`, ...warm, ...(id === 'fork' ? [] : [`maze.demo.${id}`]), 'maze.demo.go']
 }
 
 export const mazeText = (id: string) => MAZE_PHRASES.find((p) => p.id === id)?.text ?? ''
