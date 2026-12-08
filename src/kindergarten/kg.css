@@ -51,6 +51,11 @@
 .kg-scene--painted.is-loaded {
   opacity: 1;
 }
+/* вариант за сравнение на входните екрани: лек светъл воал върху поляната */
+.kg-scene--veil {
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.18) 0%, rgba(255, 253, 248, 0.42) 55%, rgba(255, 253, 248, 0.3) 100%);
+}
 @media (prefers-reduced-motion: reduce) {
   .kg-scene--painted {
     transition: none;
@@ -81,12 +86,14 @@
   font-family: var(--font-display);
   font-weight: 900;
   font-size: max(38px, calc(20px / var(--kg-s)));
+  line-height: 1.04;
   color: #fff;
   -webkit-text-stroke: 8px var(--kg-ink);
   paint-order: stroke fill;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* ако не се побира на един ред (таблет) — два балансирани реда вместо съкращаване с „…“ */
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: normal;
 }
 
 .kg-chip {
@@ -1291,9 +1298,15 @@ button.kg-chip:active {
   height: auto;
 }
 
-/* тесен вертикален екран: заглавието на парка не се побира в лентата — групата и бутоните остават */
+/* вертикален екран: заглавието на парка не се побира в лентата до бутоните —
+   слиза на отделен ред точно под нея, центрирано (картата оставя място за него, виж KgMap) */
 .kg-root.is-portrait .kg-top__title {
-  display: none;
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 24px;
+  right: 24px;
+  text-align: center;
+  pointer-events: none;
 }
 
 /* ───────────── анимации ───────────── */

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const DIR = join(process.cwd(), 'public/kg/art/park')
 /** Рисуваните атракции (голямо изображение и по желание версия за картата) и фонът на картата. */
-const ATTRACTIONS = ['carousel', 'giants-tower', 'labyrinth']
+const ATTRACTIONS = ['carousel', 'giants-tower', 'labyrinth', 'wonder-clock', 'shape-town']
 const ALLOWED = [...ATTRACTIONS.flatMap((n) => [n, `${n}-map`]), 'bg-park-wide', 'bg-park-tall']
 
 describe('Рисуваните атракции на картата (public/kg/art/park)', () => {

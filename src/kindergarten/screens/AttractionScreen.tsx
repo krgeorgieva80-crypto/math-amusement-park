@@ -6,11 +6,41 @@ import { Giant } from '../art/GiantsArt'
 import { BunnyCard } from '../games/bunny-maze/MazeArt'
 import { KG_ATTRACTION_ART } from '../art/KgAttractions'
 import { ChooserScene } from '../art/KgScenery'
+import { PaintedMeadow } from '../art/PaintedMeadow'
 import { ACTIVITIES } from '../curriculum/activities'
 import { attractionById, coreById } from '../curriculum/structure'
 import type { KgAttractionId } from '../curriculum/types'
 import { useKg } from '../KgContext'
 import { KgTopBar } from './KgTopBar'
+
+type EntranceBg = 'vector' | 'meadow' | 'meadow-soft'
+
+/**
+ * Фон на входния екран на атракцията.
+ * - 'meadow-soft' — рисуваната поляна на картата под деликатен светъл воал (одобрен вариант В);
+ * - 'vector'      — векторната поляна (докато няма решение за съответния екран).
+ */
+const ENTRANCE_BG: Partial<Record<KgAttractionId, EntranceBg>> = {
+  'giants-tower': 'meadow-soft',
+  labyrinth: 'meadow-soft',
+}
+
+/** Само за сравнение на екраните без решение: ?kgbg=meadow | meadow-soft | vector. Одобрените не се влияят. */
+const PREVIEW_BG = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('kgbg')
+
+function entranceBg(id: KgAttractionId): EntranceBg {
+  const approved = ENTRANCE_BG[id]
+  if (approved) return approved
+  return PREVIEW_BG === 'meadow' || PREVIEW_BG === 'meadow-soft' ? PREVIEW_BG : 'vector'
+}
+
+function EntranceBackdrop({ id, w, h }: { id: KgAttractionId; w: number; h: number }) {
+  const vector = <ChooserScene w={w} h={h} />
+  const bg = entranceBg(id)
+  if (bg === 'vector') return vector
+  // воалът е само върху рисуваната поляна; ако тя не се зареди — векторният фон без воал
+  return <PaintedMeadow w={w} h={h} fallback={vector} over={bg === 'meadow-soft' ? <div className="kg-scene kg-scene--veil" aria-hidden="true" /> : undefined} />
+}
 
 /** Вход на атракция: илюстрация, кратко представяне и игрите за текущата група. */
 export function AttractionScreen({
@@ -36,7 +66,7 @@ export function AttractionScreen({
 
   return (
     <div className="screen kg-screen kg-attraction" data-attraction={id}>
-      <ChooserScene w={w} h={h} />
+      <EntranceBackdrop id={id} w={w} h={h} />
       <KgTopBar onBack={onBack} backLabel="Към картата" onTeacher={onTeacher} />
       <div className="kg-attraction__body">
         <div className="kg-attraction__hero">

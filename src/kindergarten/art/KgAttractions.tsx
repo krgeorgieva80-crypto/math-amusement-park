@@ -287,6 +287,15 @@ function LabyrinthVector({ variant: _v, ...p }: KgArtProps) {
 // ───────────── 4. Часовникът на чудесата ─────────────
 export function WonderClockArt(p: KgArtProps) {
   return (
+    <Painted name="wonder-clock" p={p} label="Часовникът на чудесата">
+      <WonderClockVector {...p} />
+    </Painted>
+  )
+}
+
+/** Векторният часовник — резервна рисунка, докато няма рисувано изображение. */
+function WonderClockVector({ variant: _v, ...p }: KgArtProps) {
+  return (
     <Frame {...p} label="Часовникът на чудесата">
       <defs>
         <linearGradient id="kga-clk-wall" x1="0" x2="1">
@@ -356,6 +365,15 @@ export function WonderClockArt(p: KgArtProps) {
 
 // ───────────── 5. Градът на фигурите ─────────────
 export function ShapeTownArt(p: KgArtProps) {
+  return (
+    <Painted name="shape-town" p={p} label="Градът на фигурите">
+      <ShapeTownVector {...p} />
+    </Painted>
+  )
+}
+
+/** Векторният град — резервна рисунка, докато няма рисувано изображение. */
+function ShapeTownVector({ variant: _v, ...p }: KgArtProps) {
   return (
     <Frame {...p} label="Градът на фигурите">
       <Shadow rx={100} />

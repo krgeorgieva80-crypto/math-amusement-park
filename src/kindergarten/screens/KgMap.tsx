@@ -14,8 +14,16 @@ import { KgTopBar } from './KgTopBar'
  * Разположение на атракциите по пътеката: размерът се изчислява от реалното място —
  * ширина и височина на сцената, височина на горната лента и на табелките с имената (те са с минимален реален размер).
  */
+/** Височина на реда със заглавието под лентата (само вертикално): 1 или 2 реда според ширината. */
+function portraitTitleH(w: number, scale: number) {
+  const f = Math.max(38, 20 / scale)
+  // „Приказен математически парк“ — 27 знака, средно ≈ 0,66 от размера на шрифта (удебелен шрифт с контур)
+  const lines = 27 * 0.66 * f <= w - 48 ? 1 : 2
+  return Math.ceil(lines * 1.04 * f + 12)
+}
+
 function layoutSpots(w: number, h: number, scale: number, portrait: boolean) {
-  const topH = Math.max(110, 62 / scale)
+  const topH = Math.max(110, 62 / scale) + (portrait ? portraitTitleH(w, scale) : 0)
   const fName = Math.max(28, 18 / scale)
   const fState = Math.max(22, 16 / scale)
   const signH = 2.25 * fName + 1.9 * fState + 44
