@@ -3,8 +3,11 @@
 Употреба:  python3 -I prep.py <оригинал.png> <public/kg/art/park> <име> [<оригинал-за-картата.png>]
            python3 -I prep.py --box <оригинал.png> …   (центриране по очертанието, не по основата)
            python3 -I prep.py --bg <фон.png> <public/kg/art/park> <име>   (фон без прозрачност)
+           python3 -I prep.py --defringe <оригинал.png> …   (ореол от светещ фон: виж по-долу)
 
 - Почиства алфа канала (ореол под 24/255 → прозрачно, над 235/255 → плътно; малки откъснати петънца).
+- --defringe: полупрозрачните пиксели по ръба (след почистването) взимат цвета на най-близкия плътен пиксел —
+  махат светлия/цветен ореол, останал от фона на генератора. Формата (алфа каналът) не се променя.
 - Изрязва изображението и го поставя на платно, симетрично около основата (стъпва долу в средата).
 - <име>.webp      — голямата версия (най-дългата страна до 1400 px; не се уголемява).
 - <име>-map.webp  — версията за картата и началния екран (най-дългата страна 512 px, леко изострена).
@@ -42,6 +45,17 @@ def clean(a):
     return out
 
 
+def defringe(a):
+    al = a[..., 3]
+    semi = (al > 0) & (al < 255)
+    if not semi.any():
+        return a
+    _, (iy, ix) = ndimage.distance_transform_edt(al < 255, return_indices=True)
+    out = a.copy()
+    out[semi, :3] = a[iy[semi], ix[semi], :3]
+    return out
+
+
 def anchored(a, pad=8, by_box=False):
     """Платно, симетрично около основата: x — центърът на долните 4 % от изображението, y — долният ръб.
     by_box: x — средата на очертанието (за несиметрични композиции, напр. табелка отстрани)."""
@@ -64,6 +78,7 @@ def anchored(a, pad=8, by_box=False):
 
 
 BY_BOX = False
+DEFRINGE = False
 
 
 def load(path):
@@ -71,7 +86,8 @@ def load(path):
     a = np.array(im)
     if a[..., 3].min() == 255:
         sys.exit(f'{path}: няма прозрачен фон — нужен е PNG с прозрачност')
-    return anchored(clean(a), by_box=BY_BOX)
+    c = clean(a)
+    return anchored(defringe(c) if DEFRINGE else c, by_box=BY_BOX)
 
 
 def save(arr, path, longest, sharpen=False):
@@ -116,7 +132,10 @@ def main():
         add_to_manifest(out, [name])
         print(f'{name}: {w}×{h}, съотношение {w / h:.3f}, {b // 1024} KB')
         return
-    global BY_BOX
+    global BY_BOX, DEFRINGE
+    if '--defringe' in sys.argv:
+        sys.argv.remove('--defringe')
+        DEFRINGE = True
     if '--box' in sys.argv:
         sys.argv.remove('--box')
         BY_BOX = True

@@ -7,6 +7,10 @@
     "labyrinth": "labyrinth.webp",
     "labyrinth-map": "labyrinth-map.webp",
     "bg-park-wide": "bg-park-wide.webp",
-    "bg-park-tall": "bg-park-tall.webp"
+    "bg-park-tall": "bg-park-tall.webp",
+    "wonder-clock": "wonder-clock.webp",
+    "wonder-clock-map": "wonder-clock-map.webp",
+    "shape-town": "shape-town.webp",
+    "shape-town-map": "shape-town-map.webp"
   }
 }

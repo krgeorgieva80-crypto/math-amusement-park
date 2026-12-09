@@ -23,6 +23,8 @@ type EntranceBg = 'vector' | 'meadow' | 'meadow-soft'
 const ENTRANCE_BG: Partial<Record<KgAttractionId, EntranceBg>> = {
   'giants-tower': 'meadow-soft',
   labyrinth: 'meadow-soft',
+  'wonder-clock': 'meadow-soft',
+  'shape-town': 'meadow-soft',
 }
 
 /** Само за сравнение на екраните без решение: ?kgbg=meadow | meadow-soft | vector. Одобрените не се влияят. */
