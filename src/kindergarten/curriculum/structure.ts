@@ -52,7 +52,7 @@ export const KG_ATTRACTIONS: KgAttraction[] = [
   { id: 'giants-tower', name: 'Кулата на великаните', core: 'measurement', intro: 'Тук сравняваме кое е голямо и кое е малко, кое е високо и кое е ниско.', color: '#b9a3ff' },
   { id: 'labyrinth', name: 'Приказният лабиринт', core: 'space', intro: 'Тук помагаме на зайчето да намери пътя: горе, долу, отпред, отзад.', color: '#8fd9a8' },
   { id: 'wonder-clock', name: 'Часовникът на чудесата', core: 'time', intro: 'Тук откриваме кога е ден и кога е нощ.', color: '#ffd27a' },
-  { id: 'shape-town', name: 'Градът на фигурите', core: 'shapes', intro: 'Тук откриваме кръгове, квадрати и триъгълници навсякъде около нас.', color: '#8fd3ff' },
+  { id: 'shape-town', name: 'Градът на фигурите', core: 'shapes', intro: 'В приказното градче търсим кръг, квадрат и триъгълник.', color: '#8fd3ff' },
 ]
 
 export const attractionById = (id: KgAttractionId) => KG_ATTRACTIONS.find((a) => a.id === id)!
