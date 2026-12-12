@@ -3,10 +3,10 @@ import { ACTIVITIES } from './activities'
 import { METHOD_CARDS, methodCardFor } from './methodCards'
 
 describe('методически карти', () => {
-  it('има карта за всяка готова игра в първа група — и само за готови игри', () => {
-    const ready = ACTIVITIES.filter((a) => a.status === 'ready' && a.group === 1).map((a) => a.id).sort()
+  it('има карта за всяка готова игра — и само за готови игри', () => {
+    const ready = ACTIVITIES.filter((a) => a.status === 'ready').map((a) => a.id).sort()
     expect(METHOD_CARDS.map((c) => c.activityId).sort()).toEqual(ready)
-    expect(ready).toEqual(['bunny-maze', 'day-night', 'feed-bears', 'find-circles', 'giant-boots'])
+    expect(ready).toEqual(['bunny-maze', 'day-night', 'feed-bears', 'find-circles', 'find-fox', 'giant-boots'])
   })
 
   it('всяка карта има петте раздела; 3–4 въпроса към децата', () => {

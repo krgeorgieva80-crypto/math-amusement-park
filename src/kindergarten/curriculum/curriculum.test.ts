@@ -49,15 +49,16 @@ describe('Приказен парк — образователна структ�
     }
   })
 
-  it('активни са само реализираните и проверени игри за първа група', () => {
+  it('активни са само реализираните и проверени игри (пет за първа група и първата за втора)', () => {
     const ready = ACTIVITIES.filter((a) => a.status === 'ready')
     expect(ready.map((a) => [a.id, a.group, a.core])).toEqual([
       ['feed-bears', 1, 'quantity'],
       ['giant-boots', 1, 'measurement'],
       ['bunny-maze', 1, 'space'],
+      ['find-fox', 2, 'space'],
       ['day-night', 1, 'time'],
       ['find-circles', 1, 'shapes'],
     ])
-    for (const a of ready) expect(a.taskCount).toEqual(a.mechanic === 'quest' ? { min: 5, max: 5, default: 5 } : a.id === 'day-night' || a.id === 'find-circles' ? { min: 3, max: 5, default: 4 } : { min: 3, max: 5, default: 5 })
+    for (const a of ready) expect(a.taskCount).toEqual(a.mechanic === 'quest' ? { min: 5, max: 5, default: 5 } : a.id === 'day-night' || a.id === 'find-circles' || a.id === 'find-fox' ? { min: 3, max: 5, default: 4 } : { min: 3, max: 5, default: 5 })
   })
 })

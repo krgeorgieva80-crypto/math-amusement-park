@@ -2902,3 +2902,159 @@ img.kg-boots__bg {
   width: 150px;
   height: 150px;
 }
+
+/* ───────────── „Къде е катеричката?“ — близо и далече (втора група) ───────────── */
+.kg-sq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'task'
+    'field';
+  row-gap: 16px;
+  padding: calc(var(--kg-top-h) + 2px) 28px 26px;
+}
+
+.kg-sq.is-low {
+  row-gap: 8px;
+  padding-bottom: 10px;
+}
+
+.kg-sq__field {
+  grid-area: field;
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+  border-radius: 40px;
+  background: rgba(255, 253, 248, 0.5);
+  border: 4px solid rgba(74, 53, 96, 0.25);
+  overflow: hidden;
+}
+
+.kg-sq__scene {
+  position: absolute;
+  inset: 0;
+}
+
+.kg-sq__finale .kg-sq__scene {
+  position: relative;
+  inset: auto;
+}
+
+.kg-sq__item {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.kg-sq__item .kg-sprite,
+.kg-sq__item > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.kg-sq__item.is-squirrel .kg-sprite {
+  filter: drop-shadow(0 6px 4px rgba(74, 53, 96, 0.22));
+}
+
+.kg-sq__item.is-hint {
+  border-radius: 30px;
+  background: rgba(255, 236, 150, 0.45);
+  box-shadow: 0 0 0 6px #ffd25e;
+}
+
+.kg-sq.has-motion .kg-sq__item.is-hint {
+  animation: kg-dn-glow 1.4s ease-in-out infinite;
+}
+
+.kg-sq__item.is-chosen {
+  border-radius: 30px;
+  background: rgba(255, 244, 180, 0.6);
+  box-shadow: 0 0 0 6px #ffd25e;
+}
+
+.kg-sq__item.is-other {
+  opacity: 0.5;
+}
+
+.kg-sq__word {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -4px);
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3px solid var(--kg-ink);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: max(32px, calc(22px / var(--kg-s)));
+  color: var(--kg-ink);
+  white-space: nowrap;
+  animation: kg-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.kg-sq[data-axis='y'] .kg-sq__word {
+  left: auto;
+  right: 100%;
+  bottom: 50%;
+  transform: translate(-8px, 50%);
+}
+
+.kg-sq__paths {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.kg-sq__paths line {
+  stroke: #ffb020;
+  stroke-width: 8;
+  stroke-dasharray: 2 18;
+  stroke-linecap: round;
+}
+
+.kg-sq__tap {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.kg-sq__tap:disabled {
+  cursor: default;
+}
+
+.kg-sq__tap:focus-visible {
+  outline: 6px solid #ffd25e;
+  outline-offset: -6px;
+}
+
+.kg-sq__next {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+}
+
+.kg-sq__finale {
+  width: 620px;
+  height: 190px;
+  margin-top: 40px;
+}
+
+.kg-game-card__sprite {
+  display: block;
+  width: 150px;
+  height: 124px;
+}
+
+.kg-game-card__sprite .kg-sprite {
+  width: 100%;
+  height: 100%;
+}

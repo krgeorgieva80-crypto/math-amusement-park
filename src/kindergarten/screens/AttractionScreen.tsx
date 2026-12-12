@@ -7,6 +7,7 @@ import { BunnyCard } from '../games/bunny-maze/MazeArt'
 import { KG_ATTRACTION_ART, ShapeTownArt, WonderClockArt } from '../art/KgAttractions'
 import { ChooserScene } from '../art/KgScenery'
 import { PaintedMeadow } from '../art/PaintedMeadow'
+import { ArtProvider, Sprite } from '../art/sprites/Sprite'
 import { ACTIVITIES } from '../curriculum/activities'
 import { attractionById, coreById } from '../curriculum/structure'
 import type { KgAttractionId } from '../curriculum/types'
@@ -109,6 +110,12 @@ export function AttractionScreen({
                       <BunnyCard size={120} />
                     ) : g.id === 'day-night' ? (
                       <WonderClockArt size={150} variant="map" />
+                    ) : g.id === 'find-fox' ? (
+                      <span className="kg-game-card__sprite">
+                        <ArtProvider game="bunny-maze">
+                          <Sprite name="squirrel" fallback={<BunnyCard size={110} />} />
+                        </ArtProvider>
+                      </span>
                     ) : g.id === 'find-circles' ? (
                       <ShapeTownArt size={150} variant="map" />
                     ) : (
