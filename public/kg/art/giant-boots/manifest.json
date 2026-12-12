@@ -33,6 +33,10 @@
     "winter-boot-orange": "winter-boot-orange.webp",
     "winter-boot-purple": "winter-boot-purple.webp",
     "winter-boot-red": "winter-boot-red.webp",
-    "winter-boot-yellow": "winter-boot-yellow.webp"
+    "winter-boot-yellow": "winter-boot-yellow.webp",
+    "bg-wide": "bg-wide.webp",
+    "bg-tall": "bg-tall.webp",
+    "mat-giant": "mat.webp",
+    "mat-dwarf": "mat.webp"
   }
 }
