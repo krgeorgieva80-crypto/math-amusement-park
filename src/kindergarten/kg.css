@@ -2400,3 +2400,350 @@ img.kg-boots__bg {
     font-size: 9pt;
   }
 }
+
+/* ───────────── „Ден и нощ“ (Часовникът на чудесата, първа група) ───────────── */
+.kg-dn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'task'
+    'cards';
+  row-gap: 16px;
+  padding: calc(var(--kg-top-h) + 2px) 28px 26px;
+}
+
+.kg-dn__veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 250, 240, 0.35);
+  pointer-events: none;
+}
+
+.kg-dn__task {
+  grid-area: task;
+}
+
+.kg-dn__task .kg-task__say.is-empty {
+  visibility: hidden;
+}
+
+.kg-dn__icons {
+  align-items: center;
+  gap: 8px;
+}
+
+.kg-dn__icon {
+  width: 72px;
+  height: 72px;
+}
+
+.kg-task__text.is-flash {
+  animation: kg-dn-flash 1.6s ease-out;
+  border-radius: 12px;
+}
+
+@keyframes kg-dn-flash {
+  0%,
+  40% {
+    background: #fff0a6;
+    box-shadow: 0 0 0 8px #fff0a6;
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+.kg-dn__no-rec {
+  font-size: 0.8em;
+}
+
+.kg-dn__cards {
+  grid-area: cards;
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4%;
+}
+
+.kg-root.is-portrait .kg-dn__cards {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.kg-root.is-portrait .kg-dn__task {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.kg-dn__card {
+  position: relative;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 1000px;
+  justify-self: center;
+  padding: 0;
+  overflow: hidden;
+  border: 6px solid var(--kg-ink);
+  border-radius: 40px;
+  background: #cfeaff;
+  box-shadow: 0 10px 0 rgba(74, 53, 96, 0.25);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    opacity 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.kg-dn__card:disabled {
+  cursor: default;
+  color: inherit;
+}
+
+.kg-dn__card:focus-visible {
+  outline: 8px solid #ffd25e;
+  outline-offset: 4px;
+}
+
+.kg-dn__card.is-chosen {
+  box-shadow:
+    0 0 0 10px #ffd25e,
+    0 10px 0 10px rgba(74, 53, 96, 0.25);
+}
+
+.kg-dn__card.is-other {
+  opacity: 0.55;
+}
+
+.kg-dn__scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.kg-dn__scene.is-small {
+  position: relative;
+  width: 250px;
+  height: 170px;
+  border: 5px solid var(--kg-ink);
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 8px 0 rgba(74, 53, 96, 0.22);
+}
+
+.kg-dn__sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #74c4f4 0%, #c9ecff 70%);
+}
+
+.kg-dn__scene.is-night .kg-dn__sky {
+  background: linear-gradient(180deg, #10164a 0%, #2c2f80 75%);
+}
+
+.kg-dn__ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 52%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 14%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.kg-dn__ground--vector {
+  display: block;
+  background: linear-gradient(180deg, #a9e07a, #6fbf4d);
+}
+
+.kg-dn__scene.is-night .kg-dn__ground {
+  filter: brightness(0.5) saturate(0.7);
+}
+
+.kg-dn__shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 52%;
+  background: rgba(40, 46, 140, 0.22);
+  pointer-events: none;
+}
+
+.kg-dn__sign,
+.kg-dn__cloud {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.kg-dn__sun,
+.kg-dn__moon {
+  top: 5%;
+  right: 7%;
+  height: 36%;
+  aspect-ratio: 1;
+}
+
+.kg-dn__star {
+  aspect-ratio: 1;
+  width: auto;
+}
+
+.kg-dn__cloud {
+  top: 12%;
+  left: 8%;
+  height: 15%;
+  aspect-ratio: 2;
+}
+
+.kg-dn__ring {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 5;
+}
+
+/* подсказка: признакът на вярната картинка се откроява (само при включени подсказки, след повторно затруднение) */
+.kg-dn__card.is-hint .kg-dn__ring {
+  stroke: #ffd25e;
+  fill: rgba(255, 236, 150, 0.28);
+}
+
+.kg-dn__card.is-hint .kg-dn__sign {
+  filter: drop-shadow(0 0 10px #fff2a8);
+}
+
+.kg-dn.has-motion .kg-dn__card.is-hint .kg-dn__sun,
+.kg-dn.has-motion .kg-dn__card.is-hint .kg-dn__moon,
+.kg-dn.has-motion .kg-dn__card.is-hint .kg-dn__star {
+  animation: kg-dn-glow 1.4s ease-in-out infinite;
+}
+
+@keyframes kg-dn-glow {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.kg-dn__hero {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  height: 58%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.kg-dn__hero--bunny {
+  left: 38%;
+}
+
+.kg-dn__hero > svg,
+.kg-dn__hero .kg-sprite {
+  display: block;
+  height: 100%;
+  width: auto;
+}
+
+.kg-dn__hero--dwarf.is-night .kg-sprite,
+.kg-dn__hero--dwarf.is-night > svg {
+  filter: brightness(0.72) saturate(0.85);
+}
+
+.kg-dn__zz {
+  position: absolute;
+  top: -6%;
+  left: 78%;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: #fff6c2;
+  -webkit-text-stroke: 3px #2b2f7a;
+  paint-order: stroke fill;
+  line-height: 1;
+}
+
+.kg-dn__zz i {
+  font-style: normal;
+  font-size: 64px;
+}
+
+.kg-dn__zz i + i {
+  font-size: 46px;
+  margin-bottom: 18px;
+}
+
+.kg-dn__name {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  padding: 4px 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 4px solid var(--kg-ink);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: max(44px, calc(26px / var(--kg-s)));
+  color: var(--kg-ink);
+  animation: kg-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.kg-dn__next {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 25%;
+  transform: translate(-50%, -50%);
+}
+
+.kg-dn__next.is-over-1 {
+  left: 75%;
+}
+
+.kg-root.is-portrait .kg-dn__next {
+  left: 50%;
+  top: 25%;
+}
+
+.kg-root.is-portrait .kg-dn__next.is-over-1 {
+  top: 75%;
+}
+
+.kg-dn__finale {
+  display: flex;
+  gap: 24px;
+}
+
+.kg-dn__finale-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.kg-dn__finale-name {
+  padding: 0 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 3px solid var(--kg-ink);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: max(34px, calc(22px / var(--kg-s)));
+}

@@ -55,7 +55,8 @@ describe('Приказен парк — образователна структ�
       ['feed-bears', 1, 'quantity'],
       ['giant-boots', 1, 'measurement'],
       ['bunny-maze', 1, 'space'],
+      ['day-night', 1, 'time'],
     ])
-    for (const a of ready) expect(a.taskCount).toEqual(a.mechanic === 'quest' ? { min: 5, max: 5, default: 5 } : { min: 3, max: 5, default: 5 })
+    for (const a of ready) expect(a.taskCount).toEqual(a.mechanic === 'quest' ? { min: 5, max: 5, default: 5 } : a.id === 'day-night' ? { min: 3, max: 5, default: 4 } : { min: 3, max: 5, default: 5 })
   })
 })
