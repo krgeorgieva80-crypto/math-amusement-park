@@ -56,7 +56,8 @@ describe('Приказен парк — образователна структ�
       ['giant-boots', 1, 'measurement'],
       ['bunny-maze', 1, 'space'],
       ['day-night', 1, 'time'],
+      ['find-circles', 1, 'shapes'],
     ])
-    for (const a of ready) expect(a.taskCount).toEqual(a.mechanic === 'quest' ? { min: 5, max: 5, default: 5 } : a.id === 'day-night' ? { min: 3, max: 5, default: 4 } : { min: 3, max: 5, default: 5 })
+    for (const a of ready) expect(a.taskCount).toEqual(a.mechanic === 'quest' ? { min: 5, max: 5, default: 5 } : a.id === 'day-night' || a.id === 'find-circles' ? { min: 3, max: 5, default: 4 } : { min: 3, max: 5, default: 5 })
   })
 })

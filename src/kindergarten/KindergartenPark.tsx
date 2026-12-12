@@ -14,6 +14,7 @@ import { FeedBearsGame } from './games/feed-bears/FeedBearsGame'
 import { GiantBootsGame } from './games/giant-boots/GiantBootsGame'
 import { BunnyMazeGame } from './games/bunny-maze/BunnyMazeGame'
 import { DayNightGame } from './games/day-night/DayNightGame'
+import { FindShapesGame } from './games/find-circles/FindShapesGame'
 import { activityById } from './curriculum/activities'
 import './kg.css'
 
@@ -50,6 +51,8 @@ function KgRouter({ onExit }: { onExit: () => void }) {
         <BunnyMazeGame onExit={back} onMap={toMap} />
       ) : screen.play === 'day-night' ? (
         <DayNightGame onExit={back} onMap={toMap} />
+      ) : screen.play === 'find-circles' ? (
+        <FindShapesGame onExit={back} onMap={toMap} />
       ) : (
         <FeedBearsGame onExit={back} onMap={toMap} />
       )
