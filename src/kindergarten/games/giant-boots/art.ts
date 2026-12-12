@@ -38,15 +38,15 @@ const STATE_NOTE: Record<HeroState, string> = {
 }
 
 export const BOOTS_ART: ArtResource[] = [
-  { name: 'bg-wide', size: '3840×2160', transparent: false, note: 'вълшебна градина (хоризонтално); долната трета — спокойна поляна, горната 1/6 — небе' },
-  { name: 'bg-tall', size: '2160×3840', transparent: false, note: 'същата градина вертикално' },
+  { name: 'bg-wide', size: '3840×2160', transparent: false, note: 'приказна вълшебна градина (хоризонтално): филцови дървета, мека трева; без герои, предмети и надписи' },
+  { name: 'bg-tall', size: '2160×3840', transparent: false, note: 'същата градина, композирана за вертикален телефон' },
   ...HERO_STATES.map((st) => ({ name: heroSprite('giant', st), size: '1600×2000', transparent: true, note: `великан: ${STATE_NOTE[st]}` })),
   ...HERO_STATES.map((st) => ({ name: heroSprite('dwarf', st), size: '1000×1400', transparent: true, note: `джудже: ${STATE_NOTE[st]}` })),
   ...ITEM_KINDS.flatMap((k) => COLORS.map((c) => ({ name: itemSprite(k, c), size: '800×800', transparent: true, note: `${KIND_NOTE[k]}, ${c}; долният ръб на 92% от височината` }))),
-  { name: 'shelf-two', size: '2400×1000', transparent: true, note: 'дървен рафт на два реда, без предмети' },
-  { name: 'shelf-one', size: '2400×600', transparent: true, note: 'дървен рафт на един ред' },
-  { name: 'mat-giant', size: '1400×500', transparent: true, note: 'голяма кръгла плетена постелка' },
-  { name: 'mat-dwarf', size: '900×350', transparent: true, note: 'малка кръгла постелка' },
+  { name: 'shelf-two', size: '2400×1000', transparent: true, note: 'рафт на два реда — засега не се използва; не се изработва' },
+  { name: 'shelf-one', size: '2400×600', transparent: true, note: 'ниска дървена пейка-рафт на един ред, без предмети' },
+  { name: 'mat-giant', size: '1400×500', transparent: true, note: 'мека тъкана овална постелка; общ оригинал с mat-dwarf' },
+  { name: 'mat-dwarf', size: '1400×500', transparent: true, note: 'същият оригинал като mat-giant (играта я показва по-малка)' },
   { name: 'sparkle', size: '256×256', transparent: true, note: 'мека звездичка (ефект при успех)' },
   { name: 'heart', size: '256×256', transparent: true, note: 'сърчице (ефект при успех)' },
 ]
