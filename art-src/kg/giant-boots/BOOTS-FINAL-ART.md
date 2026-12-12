@@ -1,6 +1,6 @@
 # „Големи и малки ботуши“ — последен художествен комплект (спецификация)
 
-Състояние: **за одобрение**. Изображенията още не са създадени и не са интегрирани.
+Състояние: **одобрено** (решения по т. 7). Изображенията още не са създадени; проектът е подготвен за интегрирането им (т. 9).
 Игровата логика, героите, предметите и училищният парк не се променят.
 
 Героите (5 състояния × 2) и всички 24 предмета вече са рисувани и одобрени. Остават четири ресурса:
@@ -78,13 +78,13 @@
 |---|---|---|---|---|---|
 | А. хоризонтален фон | `bg-wide` | 3840×2160 | 16:9 | не (плътен) | — |
 | Б. вертикален фон | `bg-tall` | 2160×3840 | 9:16 | не (плътен) | същата среда като А |
-| В. постелка | `mat-giant`, `mat-dwarf` | **предложение: 1600×440** (вашето: ≈1400×500) | 3,6:1 (вашето: 2,8:1) | да | **един файл за двете имена** |
-| Г. пейка-рафт | `shelf-one` | **предложение: 2400×180** (вашето: ≈2400×600) | 13,3:1 (вашето: 4:1) | да | — |
+| В. постелка | `mat-giant`, `mat-dwarf` | **1600×440** | 3,6:1 | да | **един файл (`mat.webp`) за двете имена** |
+| Г. пейка-рафт | `shelf-one` | **2400×180** | 13,3:1 | да | — |
 | — | `shelf-two` | не се изработва | — | — | — |
 
 Формат за доставка: PNG (прозрачният фон се запазва). Аз ги обработвам до WebP, както досега. Фоновете използват `object-fit: cover`, центрирани по ширина, с вертикална позиция 70 %.
 
-## 4. Предложени корекции на размерите
+## 4. Защо тези размери (одобрени корекции)
 
 ### Фонове — без промяна
 Пропорциите 3840×2160 и 2160×3840 са подходящи:
@@ -93,7 +93,7 @@
 
 Разделителната способност стига за екран 4K.
 
-### Постелка: 1600×440 вместо 1400×500 (препоръчвам, не е задължително)
+### Постелка: 1600×440 (одобрено вместо 1400×500)
 Кутията е от 1,5:1 до 9,6:1. Средното геометрично на всички измервания е 3,7:1.
 - **При 1400×500 (2,8:1):** на телефон хоризонтално тъканта и кантът се свиват до 3,4 пъти по височина.
 - **При 1600×440 (3,6:1):** най-лошото разтягане е около 2,6 пъти в двете посоки.
@@ -102,7 +102,7 @@
 
 Най-голямото видимо е 616×105 px. При екран с двойна плътност това са 1232×210 px, така че 1600 px ширина са достатъчни.
 
-### Пейка-рафт: 2400×180 вместо 2400×600 (препоръчвам)
+### Пейка-рафт: 2400×180 (одобрено вместо 2400×600)
 Кутията на пейката е много плоска: от 9,8:1 до 19,1:1 (298×18 до 689×55 px).
 
 Рисунка 4:1 би се сплескала 2,5–4,8 пъти по височина:
@@ -110,9 +110,7 @@
 - дървото губи обема си;
 - дъската става тънка черта.
 
-При 2400×180 (13,3:1) разтягането е най-много около 1,4 пъти. Затова това е единствената корекция, която смятам за необходима.
-
-Ако предпочитате висок рафт с гръб, като етажерка, трябва да се промени разположението в играта. Не предлагам това.
+При 2400×180 (13,3:1) разтягането е най-много около 1,4 пъти. Висок рафт с гръб изисква промяна на разположението в играта, затова не се прави.
 
 ## 5. Описание на ресурсите
 
@@ -138,7 +136,7 @@
 | Джуджето с постелката | x 68–100 %, y 49–98 % | спокойна трева, както при великана |
 | Пейката и предметите | x 35–75 %, y 58–98 % | светла, равна трева; без цветни туфи (малките ботуши трябва да се виждат ясно) |
 | Свободно на всички екрани | x 37–68 %, y 48–58 % | мека поляна; може далечни храсти |
-| Над главата на джуджето | x 74–86 %, y 31–50 % | място за **далечната кула** (по избор, т. 7) |
+| Над главата на джуджето | x 74–86 %, y 31–50 % | **далечната кула** (одобрено, т. 7): малка, мека, с основа около 50 % |
 | Краища | x < 12,5 % и x > 87,5 %; y < 17 % и y > 92 % | изрязват се на някои екрани; продължение на пейзажа, може дървета и цветя по края |
 
 ### Б. `bg-tall` — 2160×3840, 9:16
@@ -154,11 +152,11 @@
 | Джуджето | x 58–92 %, y 47–74 % | спокойна трева |
 | Постелките | y 68–82 % | спокойна трева |
 | Предметите и пейката | x 9–91 %, y 79–99 % | светла равна трева, без цветни туфи |
-| Над главата на джуджето | x 62–88 %, y 30–47 % | място за **далечната кула** (по избор); на таблет вертикално е зад полето |
+| Над главата на джуджето | x 62–88 %, y 30–47 % | **далечната кула** (одобрено), с основа около 47 %; на таблет вертикално е зад полето |
 | Краища | x < 10 % и x > 90 %; y < 17,5 % и y > 92,5 % | изрязват се на някои екрани; дървета и цветя по края |
 
 ### В. Постелка `mat-giant` / `mat-dwarf` — един оригинал
-- **Размер:** 1600×440, прозрачен фон (или 1400×500, ако не одобрите корекцията).
+- **Размер:** 1600×440, прозрачен фон.
 - **Форма:**
   - мека тъкана постелка, гледана леко отгоре;
   - овална, със заоблени краища;
@@ -168,15 +166,13 @@
   - един мек кант по края, а вътре равна, фина тъкан;
   - без пискюли, букви, фигури и посочни ивици.
 - **Сянка:** без хвърлена сянка извън овала (сянката на героя е в неговото изображение).
-- **Цвят — решение:**
-  - **(а) препоръчвам:** един топъл неутрален тон (крем с мек прасковен кант). Един файл сочи към двете имена;
-  - **(б)** един оригинал и при обработката втори вариант на канта — светлосин за джуджето, както при сегашната векторна постелка. Това са два файла от една рисунка.
+- **Цвят (одобрено):** топъл бежово-прасковен тон с деликатна текстура и мек прасковен кант. Един файл за двете имена.
 - **Предметите** лягат в средната хоризонтална ивица (≈ 30–75 % по височина). Тя трябва да е спокойна.
 
 Шаблон: `guides/guide-boots-mat.png`.
 
 ### Г. Пейка-рафт `shelf-one`
-- **Размер:** 2400×180, прозрачен фон (или 2400×600, ако не одобрите корекцията).
+- **Размер:** 2400×180, прозрачен фон.
 - **Форма:** една дълга, ниска дървена дъска, гледана леко отгоре, с две къси крачета:
   - горната повърхност е на 8–38 % от височината; там стъпват предметите, около 15–30 % от горния ръб;
   - предната страна е на 38–58 %;
@@ -197,40 +193,63 @@
   - фотографски детайли и силен контраст.
 - **Еталон:** `art-src/kg/park/guides/style-reference-approved.png` (одобрената карта).
 
-## 7. Решения за одобрение
+## 7. Одобрени решения
 
-1. **Размер на постелката:** 1600×440 (препоръчвам) или 1400×500.
-2. **Размер на пейката:** 2400×180 (препоръчвам) или 2400×600.
-3. **Цвят на постелката:** (а) един файл, неутрален тон (препоръчвам), или (б) два цветови варианта от един оригинал.
-4. **Далечна кула във фона.** Когато има рисуван фон, кодът скрива сегашната бледа векторна кула. Логиката е, че кулата е част от рисувания фон.
-   - **(а) препоръчвам:** малка, далечна, мека кула в стила на одобрената „Кула на великаните“, на мястото от шаблоните. Така играта остава свързана с атракцията.
-   - **(б)** без кула: тогава фонът е само градина.
-
-   И при двата избора кодът не се променя.
+1. **Постелка:** 1600×440 px, прозрачен фон.
+2. **Пейка-рафт:** 2400×180 px, прозрачен фон.
+3. **Постелка:** един общ оригинал за `mat-giant` и `mat-dwarf`, топъл бежово-прасковен тон, деликатна текстура, без пискюли и натрапчиви шарки.
+4. **Далечна кула:** малка далечна приказна кула над джуджето, в стила на одобрената „Кула на великаните“ (еталон: `public/kg/art/park/giants-tower.webp`). Когато има рисуван фон, кодът скрива бледата векторна кула, така че рисуваната я замества; кодът не се променя.
+5. **Фонове:** `bg-wide` 3840×2160 px, `bg-tall` 2160×3840 px, със свободните зони и композицията от т. 5.
 
 ## 8. Готови описания за генериране (английски)
 
-Вариантите за постелката и пейката, които не изберете, отпадат.
+Описанията отговарят на одобрените решения.
 
 **А. bg-wide**
-> Soft volumetric 3D fairy-tale landscape, 16:9, 3840×2160. A calm magic garden meadow at the foot of a distant hill. Felt-textured rounded trees and plush bushes along a soft horizon at about 44% of the image height; gentle pastel hills behind them; pale warm sky with a few soft clouds in the top third. The whole lower half is a calm, even, soft grass meadow in light pastel green with very subtle texture — no flowers, stones or paths in the lower half except a few tiny soft flowers at the far left and right edges. [Optional: a small, distant, softly lit fairy-tale tower on a gentle hill on the right side, about 74–86% from the left, its base near 50% of the height, low contrast, partly hazy.] Warm soft daylight from the upper left, pastel colours, felt, plush and wooden textures, no harsh black outlines, no vector or flat style. No characters, no animals, no boots, no shelves, no rugs, no buttons, no text, no signs.
+> Soft volumetric 3D fairy-tale landscape, 16:9, 3840×2160. A calm magic garden meadow at the foot of a distant hill. Felt-textured rounded trees and plush bushes along a soft horizon at about 44% of the image height; gentle pastel hills behind them; pale warm sky with a few soft clouds in the top third. The whole lower half is a calm, even, soft grass meadow in light pastel green with very subtle texture — no flowers, stones or paths in the lower half except a few tiny soft flowers at the far left and right edges. A small, distant, softly lit fairy-tale tower on a gentle hill on the right side, about 74–86% from the left, its base near 50% of the height, low contrast, slightly hazy, in the same plush 3D style as the reference tower (rounded stone-and-wood storybook tower). Warm soft daylight from the upper left, pastel colours, felt, plush and wooden textures, no harsh black outlines, no vector or flat style. No characters, no animals, no boots, no shelves, no rugs, no buttons, no text, no signs.
 
 **Б. bg-tall**
-> Same soft volumetric 3D fairy-tale magic garden, portrait 9:16, 2160×3840, composed for a vertical phone screen. Felt-textured rounded trees and plush bushes along a soft horizon at about 40% of the height; pale warm sky above. Everything below 45% is a calm, even, light pastel-green grass meadow with very subtle texture, no flowers, stones or paths in the middle, only a few tiny soft flowers at the far left and right edges. [Optional: a small, distant, softly lit fairy-tale tower on a gentle hill on the right, about 62–88% from the left, base near 47% of the height, low contrast.] Warm soft daylight, pastel colours, felt and plush textures, no harsh black outlines, no vector style. No characters, no boots, no shelves, no rugs, no buttons, no text.
+> Same soft volumetric 3D fairy-tale magic garden, portrait 9:16, 2160×3840, composed for a vertical phone screen. Felt-textured rounded trees and plush bushes along a soft horizon at about 40% of the height; pale warm sky above. Everything below 45% is a calm, even, light pastel-green grass meadow with very subtle texture, no flowers, stones or paths in the middle, only a few tiny soft flowers at the far left and right edges. A small, distant, softly lit fairy-tale tower on a gentle hill on the right, about 62–88% from the left, base near 47% of the height, low contrast, in the same plush 3D style as the reference tower. Warm soft daylight, pastel colours, felt and plush textures, no harsh black outlines, no vector style. No characters, no boots, no shelves, no rugs, no buttons, no text.
 
 **В. постелка (един оригинал)**
-> A single soft woven oval rug seen slightly from above, isolated on a transparent background, 1600×440 [or 1400×500]. The oval fills the canvas edge to edge. Soft volumetric 3D fairy-tale style, felt-and-yarn texture, warm cream centre with one soft peach border band, gentle fine weave, rounded ends, warm soft lighting. Even and calm in the middle. No tassels, no fringe, no letters, no figures, no stripes or directional patterns, no cast shadow outside the oval, no objects on the rug.
+> A single soft woven oval rug seen slightly from above, isolated on a transparent background, 1600×440. The oval fills the canvas edge to edge. Soft volumetric 3D fairy-tale style, felt-and-yarn texture, warm beige-peach colour with one slightly deeper soft peach border band, delicate fine weave, rounded ends, warm soft lighting. Even and calm in the middle. No tassels, no fringe, no letters, no figures, no stripes or directional patterns, no cast shadow outside the oval, no objects on the rug.
 
 **Г. пейка-рафт**
-> A single long low wooden bench-shelf seen slightly from above, isolated on a transparent background, 2400×180 [or 2400×600]. One straight plank with rounded ends; its top surface fills the upper third of the canvas, the front edge below it, and two short sturdy legs near both ends (about 6% and 94% of the width). Soft volumetric 3D fairy-tale style, warm light wood with soft grain, the middle of the plank uniform along its whole length, warm soft lighting, no harsh black outlines. Empty — no objects on it, no second row, no back panel, no carvings, no text.
+> A single long low wooden bench-shelf seen slightly from above, isolated on a transparent background, 2400×180. One straight plank with rounded ends; its top surface fills the upper third of the canvas, the front edge below it, and two short sturdy legs near both ends (about 6% and 94% of the width). Soft volumetric 3D fairy-tale style, warm light wood with soft grain, the middle of the plank uniform along its whole length, warm soft lighting, no harsh black outlines. Empty — no objects on it, no second row, no back panel, no carvings, no text.
 
-## 9. След одобрението (не е започнато)
+## 9. Интегриране (подготвено)
 
-1. Получавам изображенията и ги обработвам с `prep.py`:
-   - фоновете с `--bg`;
-   - постелката и пейката с изчистване на прозрачността и `--defringe`.
-2. Добавям ги в `public/kg/art/giant-boots/manifest.json`. Кодът не се пипа.
-3. Проверявам на 9 екрана:
-   - играта и финала;
-   - заместителите при липсващ файл;
-   - пълните тестове.
+### Изисквания към доставените файлове
+| Файл | Формат | Размер | Задължително |
+|---|---|---|---|
+| хоризонтален фон | PNG, плътен | 3840×2160 (най-малко 2560×1440), 16:9 ± 2 % | без прозрачни места, без надписи и герои |
+| вертикален фон | PNG, плътен | 2160×3840 (най-малко 1440×2560), 9:16 ± 2 % | същото |
+| постелка | PNG с прозрачност | 1600×440; рисунката в пропорция 3,6:1 ± 8 % | овал, без сянка извън него |
+| пейка | PNG с прозрачност | 2400×180; рисунката в пропорция 13,3:1 ± 8 % | без предмети върху нея |
+
+### Стъпки
+1. Качените файлове се копират в отделна папка на работното място и се обработват с `python3 -I` (не се изпълнява нищо от тях).
+2. Обработка с `art-src/kg/giant-boots/prep-boots.py`:
+
+```bash
+python3 -I art-src/kg/giant-boots/prep-boots.py bg-wide <хоризонтален.png>
+python3 -I art-src/kg/giant-boots/prep-boots.py bg-tall <вертикален.png>
+python3 -I art-src/kg/giant-boots/prep-boots.py mat     <постелка.png>
+python3 -I art-src/kg/giant-boots/prep-boots.py shelf   <пейка.png>
+```
+
+   Скриптът:
+   - проверява формата, прозрачността и пропорциите; при несъответствие спира и не записва нищо;
+   - фоновете → `bg-wide.webp` / `bg-tall.webp` (до 2560 px, не се уголемяват);
+   - постелката → `mat.webp` 1600×440, вписана в манифеста и като `mat-giant`, и като `mat-dwarf`;
+   - пейката → `shelf-one.webp` 2400×180;
+   - почиства ореола по ръба (както `prep.py --defringe`);
+   - пази копие на оригинала (`<име>-src.png`) в `art-src/kg/giant-boots/`;
+   - пипа само своите записи в `public/kg/art/giant-boots/manifest.json`.
+3. Кодът не се променя: играта зарежда изображенията по имената от манифеста. Без запис в манифеста остава векторната рисунка.
+4. Проверки:
+   - `src/kindergarten/games/giant-boots/art.test.ts` (влиза в `npm test`): само познати имена, файловете съществуват, фоновете са 16:9 / 9:16 и до 2560 px, двете постелки сочат към един файл 1600×440, пейката е 2400×180, `shelf-two` липсва;
+   - `node art-src/kg/giant-boots/check-boots-art.cjs <папка>` (при стартиран dev сървър на порт 5399): на 9 екрана проверява, че рисуваните слоеве се зареждат, векторната кула е скрита при рисуван фон, кутиите на героите, постелките, пейката и указанието са същите като преди интеграцията (±1 px), няма хоризонтално превъртане и финалът се достига; прави снимки на играта и на финала.
+
+### Бележка
+Рисуваните слоеве нямат резервен вариант при повреден файл, вписан в манифеста (така е и при героите и предметите). Затова скриптът вписва име в манифеста само след успешен запис на файла, а тестът проверява, че всеки вписан файл съществува.

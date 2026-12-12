@@ -44,9 +44,9 @@ export const BOOTS_ART: ArtResource[] = [
   ...HERO_STATES.map((st) => ({ name: heroSprite('dwarf', st), size: '1000×1400', transparent: true, note: `джудже: ${STATE_NOTE[st]}` })),
   ...ITEM_KINDS.flatMap((k) => COLORS.map((c) => ({ name: itemSprite(k, c), size: '800×800', transparent: true, note: `${KIND_NOTE[k]}, ${c}; долният ръб на 92% от височината` }))),
   { name: 'shelf-two', size: '2400×1000', transparent: true, note: 'рафт на два реда — засега не се използва; не се изработва' },
-  { name: 'shelf-one', size: '2400×600', transparent: true, note: 'ниска дървена пейка-рафт на един ред, без предмети' },
-  { name: 'mat-giant', size: '1400×500', transparent: true, note: 'мека тъкана овална постелка; общ оригинал с mat-dwarf' },
-  { name: 'mat-dwarf', size: '1400×500', transparent: true, note: 'същият оригинал като mat-giant (играта я показва по-малка)' },
+  { name: 'shelf-one', size: '2400×180', transparent: true, note: 'ниска дървена пейка-рафт на един ред, без предмети' },
+  { name: 'mat-giant', size: '1600×440', transparent: true, note: 'мека тъкана овална постелка, бежово-праскова; общ оригинал с mat-dwarf' },
+  { name: 'mat-dwarf', size: '1600×440', transparent: true, note: 'същият оригинал като mat-giant (играта я показва по-малка)' },
   { name: 'sparkle', size: '256×256', transparent: true, note: 'мека звездичка (ефект при успех)' },
   { name: 'heart', size: '256×256', transparent: true, note: 'сърчице (ефект при успех)' },
 ]
